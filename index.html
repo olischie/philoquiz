@@ -458,7 +458,7 @@ const Animateur = (DB) => {
         el("button", { class: "bouton secondaire", onclick: () => $("#fichier-import").click() }, "Importer des fichiers .json"),
         liste.length ? el("button", { class: "bouton discret", onclick: () => telecharger("mes-quiz.json",
           JSON.stringify(liste.map(({ id, modifie, ...q }) => q), null, 1), "application/json") }, "Sauvegarder tous mes quiz") : null),
-      liste.length ? el("div", { class: "grille-quiz" }, liste.map(carte)) : el("p", { class: "note" }, "Aucun quiz pour l'instant."))));
+      liste.length ? el("div", { class: "grille-quiz" }, liste.map(carte)) : el("p", { class: "note" }, "Aucun quiz pour l'instant.")));
   }
   function carte(q) {
     return el("div", { class: "carte-quiz" }, el("h3", {}, q.titre),
