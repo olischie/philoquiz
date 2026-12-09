@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#23214a">
-<title>QuizClasse</title>
+<title>PhiloQuiz</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2323214a'/%3E%3Crect x='8' y='8' width='22' height='22' rx='4' fill='%23e5484d'/%3E%3Crect x='34' y='8' width='22' height='22' rx='4' fill='%232f6fdb'/%3E%3Crect x='8' y='34' width='22' height='22' rx='4' fill='%23d99a00'/%3E%3Crect x='34' y='34' width='22' height='22' rx='4' fill='%232f9e44'/%3E%3C/svg%3E">
 <style>
 :root { --fond:#23214a; --fond2:#2e2b5f; --texte:#1e1d2b; --doux:#6b6a80; --accent:#6c4cf1;
@@ -180,7 +180,7 @@ temps: 30</pre>
 // =====================================================================
 //  CONFIGURATION FIREBASE
 //  Collez ici l'objet « firebaseConfig » donné par la console Firebase
-//  (voir le GUIDE). Tant que ce bloc est vide, QuizClasse fonctionne en
+//  (voir le GUIDE). Tant que ce bloc est vide, PhiloQuiz fonctionne en
 //  mode démonstration : uniquement entre les onglets de ce navigateur.
 // =====================================================================
 const firebaseConfig = {
@@ -430,7 +430,7 @@ const Animateur = (DB) => {
       : el("div", { class: "bandeau enligne" }, "✓ En ligne : les participants peuvent rejoindre depuis n'importe quel appareil connecté à internet.");
   }
   function entete(sousTitre, ...boutons) {
-    return el("header", { class: "barre" }, el("h1", {}, el("span", { class: "logo" }, "Quiz", el("b", {}, "Classe")), sousTitre ? " · " + sousTitre : ""),
+    return el("header", { class: "barre" }, el("h1", {}, el("span", { class: "logo" }, "Philo", el("b", {}, "Quiz")), sousTitre ? " · " + sousTitre : ""),
       ...boutons, el("button", { class: "bouton discret petit", onclick: pleinEcran }, "⛶ Plein écran"));
   }
   function pleinEcran() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
@@ -458,8 +458,7 @@ const Animateur = (DB) => {
         el("button", { class: "bouton secondaire", onclick: () => $("#fichier-import").click() }, "Importer des fichiers .json"),
         liste.length ? el("button", { class: "bouton discret", onclick: () => telecharger("mes-quiz.json",
           JSON.stringify(liste.map(({ id, modifie, ...q }) => q), null, 1), "application/json") }, "Sauvegarder tous mes quiz") : null),
-      liste.length ? el("div", { class: "grille-quiz" }, liste.map(carte)) : el("p", { class: "note" }, "Aucun quiz pour l'instant."),
-      el("p", { class: "note" }, "Vos quiz sont enregistrés dans ce navigateur, sur cet ordinateur. Pensez à les sauvegarder de temps en temps : vider les données du navigateur les effacerait. Les fichiers .json sont compatibles avec la version Linux de QuizClasse.")));
+      liste.length ? el("div", { class: "grille-quiz" }, liste.map(carte)) : el("p", { class: "note" }, "Aucun quiz pour l'instant."))));
   }
   function carte(q) {
     return el("div", { class: "carte-quiz" }, el("h3", {}, q.titre),
@@ -849,7 +848,7 @@ const Joueur = (DB) => {
       e.preventDefault(); err.textContent = ""; bouton.disabled = true;
       try { await rejoindre(champPin.value.replace(/\D/g, ""), champNom.value.replace(/\s+/g, " ").trim().slice(0, 20)); }
       catch (x) { err.textContent = x.message; } finally { bouton.disabled = false; } } },
-      el("h1", {}, el("span", { class: "logo" }, "Quiz", el("b", { style: { color: "#d99a00" } }, "Classe"))),
+      el("h1", {}, el("span", { class: "logo" }, "Philo", el("b", { style: { color: "#d99a00" } }, "Quiz"))),
       champPin, champNom, bouton, err,
       DB.mode === "demo" ? el("p", { style: { fontSize: ".85rem", color: "#6b6a80", margin: 0 } }, "Mode démonstration : ouvrez cette page dans un autre onglet du même navigateur que l'animateur.") : null)));
     (pinUrl ? champNom : champPin).focus();
@@ -950,7 +949,7 @@ const Joueur = (DB) => {
   try { DB = configuree ? await baseFirebase(firebaseConfig) : baseDemo(); }
   catch (e) {
     $("#app").replaceChildren(el("div", { style: { padding: "2rem", maxWidth: "640px" } }, el("h2", {}, "Connexion impossible"),
-      el("p", {}, "QuizClasse n'arrive pas à se connecter à Firebase. Vérifiez la connexion internet, puis la configuration (connexion anonyme activée, adresse de la base de données)."),
+      el("p", {}, "PhiloQuiz n'arrive pas à se connecter à Firebase. Vérifiez la connexion internet, puis la configuration (connexion anonyme activée, adresse de la base de données)."),
       el("p", { style: { opacity: .8 } }, "Détail : " + e.message)));
     return;
   }

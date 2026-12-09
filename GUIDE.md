@@ -1,6 +1,6 @@
-# QuizClasse en ligne — guide de mise en route
+# PhiloQuiz en ligne — guide de mise en route
 
-QuizClasse tient en un seul fichier, `index.html`. Une fois mis en ligne, les participants rejoignent la partie depuis n'importe quel téléphone connecté à internet : Wi-Fi de l'école, eduroam, 4G, peu importe le réseau.
+PhiloQuiz tient en un seul fichier, `index.html`. Une fois mis en ligne, les participants rejoignent la partie depuis n'importe quel téléphone connecté à internet : Wi-Fi de l'école, eduroam, 4G, peu importe le réseau.
 
 Deux services gratuits font le travail :
 
@@ -22,7 +22,7 @@ Ouvrez `index.html` dans Chrome ou Firefox, puis ajoutez `#animateur` à la fin 
 ## 1. Créer le projet Firebase
 
 1. Allez sur **console.firebase.google.com** et connectez-vous avec votre compte Google.
-2. **Créer un projet** (ou « Ajouter un projet »). Nom : `quizclasse`. Vous pouvez désactiver Google Analytics, il ne sert à rien ici.
+2. **Créer un projet** (ou « Ajouter un projet »). Nom : `philoquiz`. Vous pouvez désactiver Google Analytics, il ne sert à rien ici.
 
 ## 2. Activer la connexion anonyme
 
@@ -38,28 +38,28 @@ Elle permet aux étudiants de jouer sans créer de compte, tout en empêchant ch
 2. Emplacement : **Belgique (europe-west1)**.
 3. Mode : **verrouillé**.
 4. Une fois la base créée, ouvrez l'onglet **Règles**. Effacez tout ce qui s'y trouve, collez le contenu du fichier `regles-firebase.json` fourni, puis **Publier**.
-5. Notez l'adresse affichée en haut de l'onglet **Données**, du type `https://quizclasse-xxxxx-default-rtdb.europe-west1.firebasedatabase.app`.
+5. Notez l'adresse affichée en haut de l'onglet **Données**, du type `https://philoquiz-xxxxx-default-rtdb.europe-west1.firebasedatabase.app`.
 
 ## 4. Récupérer la configuration
 
 1. Cliquez sur la roue dentée à côté de « Vue d'ensemble du projet » › **Paramètres du projet**.
-2. En bas, section **Vos applications** : cliquez sur l'icône **Web** (`</>`). Nom : `quizclasse`. Ne cochez pas Firebase Hosting. **Enregistrer l'application**.
+2. En bas, section **Vos applications** : cliquez sur l'icône **Web** (`</>`). Nom : `philoquiz`. Ne cochez pas Firebase Hosting. **Enregistrer l'application**.
 3. Firebase affiche un bloc de code contenant `const firebaseConfig = { … }`. Copiez uniquement ce qui se trouve entre les accolades.
 4. Ouvrez `index.html` avec un éditeur de texte (l'éditeur de texte de Linux convient). Vers le début du script, repérez le bloc **CONFIGURATION FIREBASE** et remplacez les lignes commentées par ce que vous avez copié. Le résultat doit ressembler à ceci :
 
 ```js
 const firebaseConfig = {
   apiKey: "AIzaSy…",
-  authDomain: "quizclasse-xxxxx.firebaseapp.com",
-  databaseURL: "https://quizclasse-xxxxx-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "quizclasse-xxxxx",
+  authDomain: "philoquiz-xxxxx.firebaseapp.com",
+  databaseURL: "https://philoquiz-xxxxx-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "philoquiz-xxxxx",
   storageBucket: "…",
   messagingSenderId: "…",
   appId: "…"
 };
 ```
 
-Si la ligne **databaseURL** manque dans ce que Firebase vous a donné, ajoutez-la vous-même avec l'adresse notée à l'étape 3.5. Sans elle, QuizClasse reste en mode démonstration.
+Si la ligne **databaseURL** manque dans ce que Firebase vous a donné, ajoutez-la vous-même avec l'adresse notée à l'étape 3.5. Sans elle, PhiloQuiz reste en mode démonstration.
 
 5. Enregistrez le fichier.
 
@@ -68,16 +68,16 @@ Ces informations ne sont pas des mots de passe. Elles sont faites pour être pub
 ## 5. Mettre la page en ligne avec GitHub Pages
 
 1. Créez un compte gratuit sur **github.com**.
-2. Bouton **New** (nouveau dépôt). Nom : `quizclasse`. Cochez **Public**. **Create repository**.
+2. Bouton **New** (nouveau dépôt). Nom : `philoquiz`. Cochez **Public**. **Create repository**.
 3. Sur la page du dépôt, cliquez sur le lien **uploading an existing file**, glissez-y `index.html`, puis **Commit changes**.
 4. Onglet **Settings › Pages**. Sous « Build and deployment », Source : **Deploy from a branch**, branche **main**, dossier **/ (root)**. **Save**.
-5. Après une ou deux minutes, la page est en ligne à l'adresse `https://VOTRE-NOM.github.io/quizclasse/`.
+5. Après une ou deux minutes, la page est en ligne à l'adresse `https://VOTRE-NOM.github.io/philoquiz/`.
 
 Dernier réglage côté Firebase : **Authentication › Paramètres › Domaines autorisés › Ajouter un domaine**, et ajoutez `VOTRE-NOM.github.io`.
 
 ## 6. Utilisation en classe
 
-- **Vous** ouvrez `https://VOTRE-NOM.github.io/quizclasse/#animateur` (à mettre en favori). Le bandeau vert « En ligne » confirme que tout est en place.
+- **Vous** ouvrez `https://VOTRE-NOM.github.io/philoquiz/#animateur` (à mettre en favori). Le bandeau vert « En ligne » confirme que tout est en place.
 - **Les étudiants** scannent le QR code affiché, ou tapent l'adresse sans `#animateur`, puis entrent le PIN et un pseudo.
 - Espace ou Entrée pour avancer, F pour le plein écran.
 - À la fin, cliquez sur **Télécharger les résultats (CSV)** *avant* **Terminer**. Les résultats ne sont gardés nulle part ailleurs.
