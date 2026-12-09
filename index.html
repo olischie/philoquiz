@@ -56,6 +56,8 @@ input, textarea, select { font: inherit; }
 .joueurs .compteur { font-size: 1.6rem; font-weight: 800; flex: 1; }
 .pastilles { display: flex; flex-wrap: wrap; gap: .6rem; }
 .pastille { background: rgba(255,255,255,.14); color: #fff; padding: .5em 1em; font-size: 1.2rem; font-weight: 700; border-radius: 999px; }
+.pastille.hors-ligne { opacity: .45; }
+#reseau { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: #d93a3f; color: #fff; text-align: center; padding: .5em; font-weight: 700; }
 .pastille:hover { background: var(--ko); text-decoration: line-through; }
 .ecran-question { display: flex; flex-direction: column; min-height: calc(100vh - 56px); padding: 1rem 1.5rem 1.5rem; gap: 1rem; }
 .enonce { background: #fff; color: var(--texte); border-radius: 12px; padding: 1rem 1.5rem; text-align: center;
@@ -229,6 +231,14 @@ function toast(msg, duree) {
   let t = $("#toast"); if (!t) { t = el("div", { id: "toast" }); document.body.append(t); }
   t.textContent = msg; t.classList.remove("cache"); clearTimeout(_tm); _tm = setTimeout(() => t.classList.add("cache"), duree || 3500);
 }
+// Bandeau affiché quand la connexion à internet est perdue
+let _reseauT;
+function etatReseau(ok) {
+  clearTimeout(_reseauT);
+  let b = $("#reseau");
+  if (ok) { if (b) b.remove(); return; }
+  _reseauT = setTimeout(() => { if (!$("#reseau")) document.body.append(el("div", { id: "reseau" }, "Connexion perdue… reconnexion en cours")); }, 2000);
+}
 const memo = (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return localStorage; } catch (e) { return null; } })();
 
 // ------------------------------------------------------------------ QR code (mode octet, niveau M, versions 1 à 10)
@@ -323,6 +333,9 @@ async function baseFirebase(cfg) {
     on: (p, cb) => D.onValue(D.ref(db, p), (s) => cb(s.val()), (e) => toast("Accès refusé par Firebase : " + e.message, 8000)),
     ts: () => D.serverTimestamp(),
     now: () => Date.now() + decalage,
+    connecte: (cb) => D.onValue(D.ref(db, ".info/connected"), (s) => cb(!!s.val())),
+    surDeconnexion: (p, o) => D.onDisconnect(D.ref(db, p)).update(o),
+    annulerDeconnexion: (p) => D.onDisconnect(D.ref(db, p)).cancel(),
   };
 }
 
@@ -354,6 +367,9 @@ function baseDemo() {
       ecouteurs.add(f); f(); return () => ecouteurs.delete(f); },
     ts: () => ({ __ts: 1 }),
     now: () => Date.now(),
+    connecte: (cb) => { cb(true); return () => {}; },
+    surDeconnexion: async () => {},
+    annulerDeconnexion: async () => {},
   };
 }
 
@@ -581,7 +597,21 @@ const Animateur = (DB) => {
     if (!pin) { toast("Impossible de créer la partie. Vérifiez la configuration Firebase (voir le GUIDE).", 8000); return; }
     P = { pin, quiz, etat: "salle", index: -1, tDebut: 0, joueurs: {}, res: {}, reponsesQ: {}, debut: new Date(), fermeture: false };
     await DB.set(chemin("hote"), { etat: "salle", titre: quiz.titre, total: quiz.questions.length });
-    abonner(chemin("joueurs"), (j) => { P.joueurs = j || {}; for (const id in P.joueurs) P.res[id] = P.res[id] || { score: 0, serie: 0, rang: 0, rep: {} }; rendre(); });
+    abonner(chemin("joueurs"), (j) => {
+      P.joueurs = j || {};
+      for (const [id, jo] of Object.entries(P.joueurs)) {
+        if (P.res[id]) continue;
+        const anc = jo.reprend, ancien = anc && P.joueurs[anc];
+        if (ancien && P.res[anc] && ancien.en_ligne === false && ancien.nom.toLowerCase() === jo.nom.toLowerCase()) {
+          // un participant déconnecté revient sous une nouvelle identité : il garde son score
+          P.res[id] = P.res[anc]; delete P.res[anc]; delete P.joueurs[anc];
+          classement();
+          DB.update(chemin(), { ["joueurs/" + anc]: null, ["scores/" + anc]: null, ["scores/" + id]: fiche(id) });
+        } else P.res[id] = { score: 0, serie: 0, rang: 0, rep: {} };
+      }
+      rendre();
+    });
+    desabos.push(DB.connecte(etatReseau));
     ticker = setInterval(tic, 250);
     rendre(true);
   }
@@ -594,6 +624,13 @@ const Animateur = (DB) => {
       t_debut: P.tDebut, duree: q.duree, question: { texte: q.texte, reponses: q.reponses, points: q.points } });
     abonner(chemin("reponses/" + i), (r) => { if (P.index === i) { P.reponsesQ = r || {}; traiterReponses(); } });
     rendre(true);
+  }
+  const enLigne = () => Object.keys(P.joueurs).filter((id) => P.joueurs[id].en_ligne !== false);
+  // Ce que le téléphone du participant affiche ; q indique la question concernée
+  function fiche(id) {
+    const r = P.res[id], d = r.rep[P.index];
+    return { score: r.score, rang: r.rang, serie: r.serie, nb: Object.keys(P.joueurs).length, q: P.index,
+      dernier: { repondu: !!d, correct: !!(d && d.correct), points: d ? d.points : 0 } };
   }
   function traiterReponses() {
     const q = P.quiz.questions[P.index], limite = P.tDebut + q.duree * 1000 + 1500;
@@ -611,7 +648,7 @@ const Animateur = (DB) => {
     if (!P) return;
     if (P.etat === "question") {
       const q = P.quiz.questions[P.index];
-      const ids = Object.keys(P.joueurs), tous = ids.length && ids.every((id) => P.res[id] && P.res[id].rep[P.index]);
+      const ids = enLigne(), tous = ids.length && ids.every((id) => P.res[id] && P.res[id].rep[P.index]);
       if (!P.fermeture && (tous || DB.now() >= P.tDebut + q.duree * 1000)) {
         P.fermeture = true;
         setTimeout(fermerQuestion, tous ? 300 : 1200);   // délai de grâce pour les réponses en route
@@ -632,9 +669,7 @@ const Animateur = (DB) => {
     const q = P.quiz.questions[P.index];
     for (const id in P.joueurs) if (P.res[id] && !P.res[id].rep[P.index]) P.res[id].serie = 0;
     const l = classement(), maj = {};
-    for (const j of l) { const r = j.rep[P.index];
-      maj["scores/" + j.id] = { score: j.score, rang: j.rang, serie: j.serie, nb: l.length,
-        dernier: { repondu: !!r, correct: !!(r && r.correct), points: r ? r.points : 0 } }; }
+    for (const j of l) maj["scores/" + j.id] = fiche(j.id);
     const repart = q.reponses.map((_, k) => l.filter((j) => j.rep[P.index] && j.rep[P.index].choix === k).length);
     P.repartition = repart;
     maj.hote = { etat: "correction", index: P.index, total: P.quiz.questions.length, titre: P.quiz.titre,
@@ -669,11 +704,12 @@ const Animateur = (DB) => {
   }
   async function fermerPartie() {
     if (P) { const pin = P.pin; desabos.splice(0).forEach((f) => f()); clearInterval(ticker); P = null;
-      try { await DB.set("parties/" + pin, null); } catch (e) {} }
+      try { await DB.set("parties/" + pin, null); } catch (e) {} etatReseau(true); }
     accueil();
   }
   async function exclure(id, nom) {
     if (!confirm("Retirer « " + nom + " » de la partie ?")) return;
+    delete P.res[id];
     await DB.update(chemin(), { ["joueurs/" + id]: null, ["scores/" + id]: null });
   }
   function csv() {
@@ -722,12 +758,14 @@ const Animateur = (DB) => {
   }
   function majSalle() {
     const ids = Object.keys(P.joueurs);
-    $("#compteur").textContent = ids.length + (ids.length > 1 ? " participants" : " participant");
+    const hl = ids.length - enLigne().length;
+    $("#compteur").textContent = ids.length + (ids.length > 1 ? " participants" : " participant") + (hl ? " (" + hl + " hors ligne)" : "");
     $("#btn-commencer").disabled = !ids.length;
     const zone = $("#pastilles");
     for (const p of [...zone.children]) if (!P.joueurs[p.dataset.id]) p.remove();
     const vus = new Set([...zone.children].map((p) => p.dataset.id));
     for (const id of ids) if (!vus.has(id)) zone.append(el("button", { class: "pastille", "data-id": id, onclick: () => exclure(id, P.joueurs[id].nom) }, P.joueurs[id].nom));
+    for (const p of zone.children) p.classList.toggle("hors-ligne", P.joueurs[p.dataset.id].en_ligne === false);
   }
   function ecranQuestion() {
     const q = P.quiz.questions[P.index], corr = P.etat === "correction", dernier = P.index + 1 >= P.quiz.questions.length;
@@ -743,7 +781,7 @@ const Animateur = (DB) => {
         el("div", { class: "enonce" }, q.texte),
         el("div", { class: "milieu" }, corr ? el("div") : el("div", { class: "chrono", id: "chrono" }),
           el("div", { class: "illustration" }, milieu),
-          el("div", { class: "compte" }, el("span", { id: "nb-rep" }), el("small", {}, "réponses"))),
+          el("div", { class: "compte" }, el("span", { id: "nb-rep" }), el("small", { id: "nb-hl" }, "réponses"))),
         el("div", { class: "tuiles" }, q.reponses.map((r, i) => el("div", { class: "tuile r" + i + (corr && !q.correctes.includes(i) ? " estompe" : "") },
           forme(i), el("span", { class: "texte" }, r), corr && q.correctes.includes(i) ? el("span", { class: "coche" }, "✓") : null))),
         el("div", { class: "commandes" },
@@ -757,6 +795,8 @@ const Animateur = (DB) => {
     const nb = P.etat === "correction" ? ids.filter((id) => P.res[id] && P.res[id].rep[P.index]).length
       : ids.filter((id) => P.reponsesQ[id]).length;
     n.textContent = nb + " / " + ids.length;
+    const hl = ids.length - enLigne().length;
+    $("#nb-hl").textContent = "réponses" + (hl ? " · " + hl + " hors ligne" : "");
     const c = $("#chrono");
     if (c) { const s = Math.max(0, Math.ceil((P.tDebut + P.quiz.questions[P.index].duree * 1000 - DB.now()) / 1000)); c.textContent = s; c.classList.toggle("urgent", s <= 5); }
   }
@@ -821,31 +861,45 @@ const Joueur = (DB) => {
     if (!h) throw new Error("Aucune partie avec ce code PIN.");
     if (h.etat === "fin") throw new Error("Cette partie est terminée.");
     const js = (await DB.get("parties/" + p + "/joueurs")) || {};
-    if (Object.entries(js).some(([id, j]) => id !== DB.uid && j.nom.toLowerCase() === nom.toLowerCase())) throw new Error("Ce pseudo est déjà pris.");
-    await DB.set("parties/" + p + "/joueurs/" + DB.uid, { nom, rejoint: DB.ts() });
+    const meme = Object.entries(js).find(([id, j]) => id !== DB.uid && j.nom.toLowerCase() === nom.toLowerCase());
+    if (meme && meme[1].en_ligne !== false)
+      throw new Error("Ce pseudo est déjà pris. Si c'est le vôtre et que vous avez été déconnecté, réessayez dans une minute.");
+    const fiche = { nom, rejoint: DB.ts(), en_ligne: true };
+    if (meme) fiche.reprend = meme[0];          // reprise après une déconnexion : on garde le score
+    await DB.set("parties/" + p + "/joueurs/" + DB.uid, fiche);
     if (memo) memo.setItem("quizclasse_pin", p);
     suivre(p);
   }
   function suivre(p) {
     pin = p; cle = ""; fini = false;
-    const base = "parties/" + p + "/";
-    let vuMoi = false;
-    desabos.push(DB.on(base + "joueurs/" + DB.uid, (j) => {
-      if (j) { vuMoi = true; moi = j; $("#nom").textContent = j.nom; $("#haut").classList.remove("cache"); afficher(); }
-      else if (vuMoi && !fini) { quitter(); ecranRejoindre("Vous avez été retiré de la partie, ou elle a été fermée."); }
+    const base = "parties/" + p + "/", cheminMoi = base + "joueurs/" + DB.uid;
+    let vuMoi = false, connecte = false;
+    // Présence : l'animateur voit qui est hors ligne, et un participant déconnecté peut reprendre sa place
+    const presence = () => {
+      if (!connecte || !moi || fini) return;
+      DB.surDeconnexion(cheminMoi, { en_ligne: false }).catch(() => {});
+      if (moi.en_ligne !== true) DB.update(cheminMoi, { en_ligne: true }).catch(() => {});
+    };
+    desabos.push(DB.connecte((ok) => { const etait = connecte; connecte = ok; etatReseau(ok); if (ok && !etait) presence(); }));
+    desabos.push(DB.on(cheminMoi, (j) => {
+      if (j) { const premier = !moi; vuMoi = true; moi = j; $("#nom").textContent = j.nom; $("#haut").classList.remove("cache");
+        if (premier || j.en_ligne === false) presence(); afficher(); }
+      else if (vuMoi && !fini) { DB.annulerDeconnexion(cheminMoi).catch(() => {}); quitter(); ecranRejoindre("Vous avez été retiré de la partie, ou elle a été fermée."); }
     }));
     desabos.push(DB.on(base + "hote", (h) => {
-      if (!h) { if (fini) return; if (moi) { quitter(); ecranRejoindre("La partie a été fermée."); } return; }
-      hote = h; if (h.etat === "fin") fini = true; afficher(); }));
+      if (!h) { DB.annulerDeconnexion(cheminMoi).catch(() => {}); if (fini) return; if (moi) { quitter(); ecranRejoindre("La partie a été fermée."); } return; }
+      hote = h; if (h.etat === "fin") { fini = true; DB.annulerDeconnexion(cheminMoi).catch(() => {}); } afficher(); }));
     desabos.push(DB.on(base + "scores/" + DB.uid, (s) => { score = s; afficher(); }));
   }
   function afficher() {
     if (!pin || !hote || !moi) return;
     $("#score").textContent = nombre(score ? score.score : 0);
     let k = hote.etat + "|" + hote.index;
-    const repondu = hote.etat === "question" && envoye === hote.index;
+    const repondu = hote.etat === "question" && (envoye === hote.index || (memo && memo.getItem("quizclasse_rep") === pin + ":" + hote.index));
     if (repondu) k += "|ok";
-    if ((hote.etat === "correction" || hote.etat === "fin") && score) k += "|" + score.score + "|" + score.rang;
+    // le résultat n'est affiché que s'il concerne bien la question en cours
+    const aJour = score && score.q === hote.index;
+    if ((hote.etat === "correction" || hote.etat === "fin") && aJour) k += "|" + score.score + "|" + score.rang + "|" + JSON.stringify(score.dernier);
     if (k === cle) return; cle = k;
     if (hote.etat === "salle") attente("Vous êtes dans la partie !", "Votre pseudo apparaît à l'écran. Attendez le début…");
     else if (hote.etat === "question") repondu ? attente("Réponse envoyée", "Patientez…") : ecranQuestion();
@@ -856,7 +910,7 @@ const Joueur = (DB) => {
   function ecranQuestion() {
     const h = hote, q = { ...h.question, reponses: liste(h.question.reponses) }, i = h.index;
     const repondre = async (c) => {
-      envoye = i; afficher();
+      envoye = i; if (memo) memo.setItem("quizclasse_rep", pin + ":" + i); afficher();
       try { await DB.set("parties/" + pin + "/reponses/" + i + "/" + DB.uid, { choix: c, t: DB.ts() }); }
       catch (e) { toast("Réponse refusée (trop tard ?)"); }
     };
@@ -869,7 +923,7 @@ const Joueur = (DB) => {
     const t = setInterval(maj, 250); maj();
   }
   function verdict() {
-    if (!score) return attente("Correction en cours…", "");
+    if (!score || score.q !== hote.index) return attente("Correction en cours…", "");
     const r = score.dernier || {}, fin = hote.etat === "fin";
     let cl = "neutre", ic = "⏱", ti = "Pas de réponse";
     if (r.repondu && r.correct) { cl = "ok"; ic = "✓"; ti = "Bonne réponse !"; } else if (r.repondu) { cl = "ko"; ic = "✗"; ti = "Raté…"; }
@@ -885,7 +939,7 @@ const Joueur = (DB) => {
   (async () => {
     const enCours = memo && memo.getItem("quizclasse_pin");
     const pinUrl = new URLSearchParams(location.search).get("pin");
-    if (enCours && (!pinUrl || pinUrl === enCours) && await DB.get("parties/" + enCours + "/joueurs/" + DB.uid)) { suivre(enCours); attente("Reconnexion…", ""); }
+    if (enCours && (!pinUrl || pinUrl === enCours) && await DB.get("parties/" + enCours + "/joueurs/" + DB.uid)) { attente("Reconnexion…", ""); suivre(enCours); }
     else ecranRejoindre();
   })();
 };
