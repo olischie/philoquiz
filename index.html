@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#23214a">
+<title>QuizClasse</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2323214a'/%3E%3Crect x='8' y='8' width='22' height='22' rx='4' fill='%23e5484d'/%3E%3Crect x='34' y='8' width='22' height='22' rx='4' fill='%232f6fdb'/%3E%3Crect x='8' y='34' width='22' height='22' rx='4' fill='%23d99a00'/%3E%3Crect x='34' y='34' width='22' height='22' rx='4' fill='%232f9e44'/%3E%3C/svg%3E">
+<style>
+:root { --fond:#23214a; --fond2:#2e2b5f; --texte:#1e1d2b; --doux:#6b6a80; --accent:#6c4cf1;
+  --rouge:#e5484d; --bleu:#2f6fdb; --jaune:#d99a00; --vert:#2f9e44; --ok:#2f9e44; --ko:#d93a3f; --rayon:10px;
+  font-family: system-ui, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", Roboto, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--fond); color: #fff; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; cursor: pointer; border: 0; border-radius: var(--rayon); }
+button:disabled { opacity: .5; cursor: default; }
+input, textarea, select { font: inherit; }
+.cache { display: none !important; }
+.bouton { background: var(--accent); color: #fff; padding: .7em 1.3em; font-weight: 700; text-decoration: none;
+  display: inline-block; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+.bouton:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.bouton.secondaire { background: #fff; color: var(--texte); }
+.bouton.discret { background: rgba(255,255,255,.12); color: #fff; box-shadow: none; }
+.bouton.petit { padding: .4em .8em; font-size: .9em; }
+.forme { width: 1.6em; height: 1.6em; flex: none; fill: #fff; }
+.r0 { background: var(--rouge); } .r1 { background: var(--bleu); } .r2 { background: var(--jaune); } .r3 { background: var(--vert); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: .8em 1.2em;
+  border-radius: 8px; z-index: 50; max-width: 90vw; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.barre { display: flex; align-items: center; gap: 1rem; padding: .8rem 1.4rem; background: rgba(0,0,0,.2); }
+.barre h1 { font-size: 1.3rem; margin: 0; flex: 1; }
+.logo { font-weight: 800; } .logo b { color: #ffcf3f; }
+.bandeau { padding: .6rem 1.4rem; font-size: .95rem; }
+.bandeau.demo { background: #ffcf3f; color: #3d2f00; }
+.bandeau.enligne { background: rgba(47,158,68,.3); }
+.accueil { max-width: 1000px; margin: 0 auto; padding: 1.5rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .7rem; margin: 1rem 0 1.5rem; }
+.grille-quiz { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.carte-quiz { background: #fff; color: var(--texte); border-radius: 12px; padding: 1.1rem; display: flex; flex-direction: column; gap: .6rem; }
+.carte-quiz h3 { margin: 0; font-size: 1.15rem; }
+.carte-quiz .meta { color: var(--doux); font-size: .9rem; }
+.carte-quiz .ligne { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; }
+.carte-quiz .ligne .bouton { padding: .45em .8em; font-size: .9rem; }
+.carte-quiz .ligne .bouton.secondaire { background: #eeedf5; box-shadow: none; }
+.note { color: #c9c7e6; font-size: .95rem; line-height: 1.5; }
+.salle { display: grid; grid-template-columns: 1fr auto; gap: 2rem; padding: 2rem 3rem; align-items: start; }
+.rejoindre { background: #fff; color: var(--texte); border-radius: 16px; padding: 1.4rem 2rem; }
+.rejoindre .etape { font-size: 1.4rem; margin: .2rem 0; }
+.rejoindre .adresse { font-size: clamp(1.2rem, 2.6vw, 2.2rem); font-weight: 800; color: var(--accent); word-break: break-all; }
+.rejoindre .pin { font-size: clamp(3rem, 8vw, 6.5rem); font-weight: 900; letter-spacing: .08em; line-height: 1; }
+.qr { background: #fff; border-radius: 16px; padding: 1rem; width: clamp(200px, 24vw, 340px); }
+.qr svg { display: block; width: 100%; height: auto; }
+.qr p { color: var(--texte); text-align: center; margin: .4rem 0 0; font-weight: 600; }
+.joueurs { grid-column: 1 / -1; }
+.joueurs .entete { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.joueurs .compteur { font-size: 1.6rem; font-weight: 800; flex: 1; }
+.pastilles { display: flex; flex-wrap: wrap; gap: .6rem; }
+.pastille { background: rgba(255,255,255,.14); color: #fff; padding: .5em 1em; font-size: 1.2rem; font-weight: 700; border-radius: 999px; }
+.pastille:hover { background: var(--ko); text-decoration: line-through; }
+.ecran-question { display: flex; flex-direction: column; min-height: calc(100vh - 56px); padding: 1rem 1.5rem 1.5rem; gap: 1rem; }
+.enonce { background: #fff; color: var(--texte); border-radius: 12px; padding: 1rem 1.5rem; text-align: center;
+  font-size: clamp(1.4rem, 3vw, 2.6rem); font-weight: 800; line-height: 1.25; }
+.milieu { flex: 1; display: grid; grid-template-columns: 120px 1fr 120px; align-items: center; gap: 1rem; min-height: 0; }
+.chrono { width: 110px; height: 110px; border-radius: 50%; background: var(--accent); display: grid; place-items: center;
+  font-size: 2.6rem; font-weight: 900; justify-self: center; }
+.chrono.urgent { background: var(--ko); }
+.illustration { display: grid; place-items: center; min-height: 0; height: 100%; }
+.illustration img { max-width: 100%; max-height: 38vh; border-radius: 10px; object-fit: contain; }
+.compte { text-align: center; font-size: 2.4rem; font-weight: 900; line-height: 1; }
+.compte small { display: block; font-size: .9rem; font-weight: 600; opacity: .8; margin-top: .3rem; }
+.repartition { display: flex; align-items: flex-end; justify-content: center; gap: 1.5rem; height: 100%; max-height: 38vh; min-height: 160px; }
+.barre-rep { width: 80px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.barre-rep .colonne { width: 100%; border-radius: 6px 6px 0 0; min-height: 6px; }
+.barre-rep .nb { font-size: 1.6rem; font-weight: 800; margin-bottom: .3rem; display: flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.barre-rep.faux { opacity: .35; }
+.tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.tuile { display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.3rem; border-radius: 10px;
+  font-size: clamp(1.1rem, 2.2vw, 1.9rem); font-weight: 700; min-height: 90px; }
+.tuile .forme { width: 2.2rem; height: 2.2rem; } .tuile .texte { flex: 1; } .tuile .coche { font-size: 2rem; }
+.tuile.estompe { opacity: .3; }
+.commandes { display: flex; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; }
+.ecran-classement { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+.ecran-classement h2 { text-align: center; font-size: 2.6rem; margin: .5rem 0 1.5rem; }
+.rang-ligne { display: flex; align-items: center; gap: 1rem; background: #fff; color: var(--texte); border-radius: 10px;
+  padding: .9rem 1.3rem; margin-bottom: .6rem; font-size: 1.6rem; font-weight: 800; }
+.rang-ligne .pos { width: 2.2em; color: var(--accent); } .rang-ligne .nom { flex: 1; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 1rem; margin: 2rem 0; min-height: 320px; }
+.marche { width: 200px; text-align: center; }
+.marche .nom { font-size: 1.6rem; font-weight: 800; margin-bottom: .4rem; word-break: break-word; }
+.marche .score { opacity: .85; margin-bottom: .5rem; }
+.marche .socle { border-radius: 10px 10px 0 0; display: grid; place-items: center; font-size: 3.5rem; font-weight: 900; }
+.marche.p1 .socle { height: 240px; background: #ffcf3f; color: #5a4300; }
+.marche.p2 .socle { height: 170px; background: #cfd3e0; color: #3c4150; }
+.marche.p3 .socle { height: 120px; background: #d9965b; color: #4f2c0b; }
+.tableau-final { width: 100%; border-collapse: collapse; background: #fff; color: var(--texte); border-radius: 10px; overflow: hidden; }
+.tableau-final th, .tableau-final td { padding: .5rem .9rem; text-align: left; border-bottom: 1px solid #eee; }
+.tableau-final th { background: #f1f0f8; }
+/* participant */
+.joueur { min-height: 100vh; display: flex; flex-direction: column; }
+.joueur .haut { display: flex; justify-content: space-between; align-items: center; padding: .7rem 1rem; background: rgba(0,0,0,.2); font-weight: 700; }
+.scorebadge { background: #fff; color: var(--texte); padding: .25em .7em; border-radius: 999px; }
+.joueur main { flex: 1; display: flex; flex-direction: column; padding: 1rem; }
+.centre { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1rem; }
+.formulaire { background: #fff; color: var(--texte); border-radius: 14px; padding: 1.4rem; width: min(100%, 380px); display: flex; flex-direction: column; gap: .8rem; }
+.formulaire h1 { margin: 0 0 .3rem; font-size: 1.8rem; text-align: center; }
+.formulaire input { padding: .8em; border: 2px solid #d6d4e6; border-radius: 8px; font-size: 1.2rem; text-align: center; font-weight: 700; }
+.formulaire input:focus { outline: none; border-color: var(--accent); }
+.formulaire .bouton { font-size: 1.2rem; padding: .8em; background: #1e1d2b; }
+.erreur { color: var(--ko); font-weight: 600; min-height: 1.2em; }
+.grand { font-size: 1.8rem; font-weight: 800; } .moyen { font-size: 1.2rem; opacity: .9; }
+.attente-anim { width: 56px; height: 56px; border: 6px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50%; animation: tourne 1s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+.question-joueur { font-size: 1.15rem; font-weight: 700; text-align: center; margin: .2rem 0 .8rem; }
+.minichrono { text-align: center; font-weight: 800; opacity: .85; margin-bottom: .5rem; }
+.boutons-reponse { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; min-height: 55vh; }
+.boutons-reponse.deux { grid-template-columns: 1fr; }
+.btn-rep { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: .8rem; color: #fff;
+  font-size: 1.1rem; font-weight: 700; box-shadow: 0 6px 0 rgba(0,0,0,.25); word-break: break-word; }
+.btn-rep .forme { width: 3.2rem; height: 3.2rem; }
+.verdict { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; text-align: center; padding: 1.5rem; }
+.verdict.ok { background: var(--ok); } .verdict.ko { background: var(--ko); } .verdict.neutre { background: var(--fond2); }
+.verdict .titre { font-size: 2.4rem; font-weight: 900; }
+.verdict .points { background: rgba(0,0,0,.2); padding: .4em 1em; border-radius: 8px; font-size: 1.5rem; font-weight: 800; }
+.verdict .icone { font-size: 4.5rem; line-height: 1; }
+/* éditeur */
+.editeur { background: #f3f2f9; color: var(--texte); min-height: 100vh; }
+.editeur .barre { position: sticky; top: 0; z-index: 10; background: var(--fond); color: #fff; }
+.editeur .barre input { flex: 1; font-size: 1.2rem; font-weight: 700; padding: .5em .7em; border-radius: 8px; border: 0; min-width: 0; }
+.editeur main { max-width: 900px; margin: 0 auto; padding: 1.2rem; }
+.carte-q { background: #fff; border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1rem; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+.carte-q .tete { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+.carte-q .tete .num { font-weight: 800; color: var(--accent); flex: 1; }
+.carte-q .tete button { background: #eeedf5; padding: .35em .6em; }
+.carte-q textarea { width: 100%; min-height: 3.2em; padding: .6em; border: 2px solid #e1dfee; border-radius: 8px; font-size: 1.1rem; resize: vertical; }
+.reps { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .7rem 0; }
+.rep-edit { display: flex; align-items: center; gap: .4rem; padding: .35rem .5rem; border-radius: 8px; color: #fff; }
+.rep-edit input[type=text] { flex: 1; min-width: 0; padding: .45em .5em; border: 0; border-radius: 6px; }
+.rep-edit label { display: flex; align-items: center; gap: .2rem; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.rep-edit input[type=checkbox] { width: 1.3em; height: 1.3em; }
+.rep-edit .suppr { background: rgba(0,0,0,.2); color: #fff; padding: .2em .5em; }
+.options { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; font-size: .95rem; }
+.options select { padding: .3em; border-radius: 6px; border: 1px solid #ccc; }
+.options .bouton.petit { box-shadow: none; }
+.vignette { max-height: 120px; border-radius: 8px; display: block; margin-top: .5rem; }
+.bas-editeur { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 3rem; }
+dialog { border: 0; border-radius: 12px; padding: 1.2rem; max-width: 640px; width: 92vw; }
+dialog textarea { width: 100%; min-height: 220px; font-family: ui-monospace, monospace; font-size: .95rem; }
+dialog pre { background: #f3f2f9; padding: .6rem; border-radius: 8px; font-size: .85rem; white-space: pre-wrap; }
+@media (max-width: 800px) {
+  .salle { grid-template-columns: 1fr; padding: 1rem; }
+  .milieu { grid-template-columns: 80px 1fr 80px; }
+  .chrono { width: 70px; height: 70px; font-size: 1.6rem; }
+  .reps { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:2rem">Chargement…</p></div>
+
+<dialog id="dlg-texte">
+  <h3 style="margin-top:0">Importer des questions depuis du texte</h3>
+  <p>Une ligne qui commence par <b>?</b> ouvre une question, <b>+</b> marque une bonne réponse, <b>-</b> une mauvaise (4 réponses au plus). Une ligne <b>temps: 30</b> règle la durée.</p>
+  <pre>? Qui a écrit l'Éthique à Nicomaque ?
++ Aristote
+- Platon
+- Kant
+temps: 30</pre>
+  <textarea id="zone-texte" placeholder="Collez vos questions ici"></textarea>
+  <div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:.7rem">
+    <button class="bouton secondaire" id="annuler-texte" style="box-shadow:none;background:#eeedf5">Annuler</button>
+    <button class="bouton" id="valider-texte">Ajouter les questions</button>
+  </div>
+</dialog>
+<input type="file" id="fichier-import" accept=".json,application/json" multiple class="cache">
+
+<script type="module">
+// =====================================================================
+//  CONFIGURATION FIREBASE
+//  Collez ici l'objet « firebaseConfig » donné par la console Firebase
+//  (voir le GUIDE). Tant que ce bloc est vide, QuizClasse fonctionne en
+//  mode démonstration : uniquement entre les onglets de ce navigateur.
+// =====================================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyAf3wi3BOWYFuV3-1IowyJMoYYhO3v0om8",
+  authDomain: "quizclasse-22411.firebaseapp.com",
+  databaseURL: "https://quizclasse-22411-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "quizclasse-22411",
+  storageBucket: "quizclasse-22411.firebasestorage.app",
+  messagingSenderId: "627436849107",
+  appId: "1:627436849107:web:adcbd20e34295f7b225126",
+};
+// =====================================================================
+
+const QUIZ_EXEMPLE = {"titre":"Exemple — Philosophie morale","questions":[
+ {"texte":"Qui a écrit l'Éthique à Nicomaque ?","image":"","reponses":["Platon","Aristote","Épicure","Kant"],"correctes":[1],"duree":20,"points":1},
+ {"texte":"Pour Kant, la valeur morale d'une action dépend de ses conséquences.","image":"","reponses":["Vrai","Faux"],"correctes":[1],"duree":20,"points":1},
+ {"texte":"Lequel de ces auteurs est un philosophe utilitariste ?","image":"","reponses":["René Descartes","Blaise Pascal","Jeremy Bentham","Jean-Paul Sartre"],"correctes":[2],"duree":20,"points":1},
+ {"texte":"Qui a écrit les Pensées pour moi-même ?","image":"","reponses":["Sénèque","Épictète","Cicéron","Marc Aurèle"],"correctes":[3],"duree":20,"points":1},
+ {"texte":"Lequel de ces auteurs appartient à l'école stoïcienne ? (deux réponses sont justes)","image":"","reponses":["Épictète","Lucrèce","Sénèque","Épicure"],"correctes":[0,2],"duree":30,"points":1},
+ {"texte":"Le « voile d'ignorance » est un concept de…","image":"","reponses":["Hannah Arendt","John Rawls","Hans Jonas","Emmanuel Levinas"],"correctes":[1],"duree":20,"points":2},
+ {"texte":"Le Principe responsabilité est un livre de Hans Jonas.","image":"","reponses":["Vrai","Faux"],"correctes":[0],"duree":15,"points":1}]};
+
+// ------------------------------------------------------------------ outils
+const FORMES = [
+  '<svg class="forme" viewBox="0 0 24 24"><path d="M12 3 22 20H2Z"/></svg>',
+  '<svg class="forme" viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12Z"/></svg>',
+  '<svg class="forme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>',
+  '<svg class="forme" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/></svg>'];
+const $ = (s, r) => (r || document).querySelector(s);
+function el(tag, attrs, ...enfants) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "html") e.innerHTML = v;       // contenus internes uniquement
+    else if (k === "style" && typeof v === "object") Object.assign(e.style, v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of enfants.flat()) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+}
+const forme = (i) => el("span", { html: FORMES[i % 4], style: { display: "contents" } });
+const liste = (v) => (Array.isArray(v) ? v : Object.keys(v || {}).sort((a, b) => a - b).map((k) => v[k]));
+const nombre = (n) => Number(n).toLocaleString("fr-BE");
+const rangTexte = (r) => (r === 1 ? "1er" : r + "e");
+let _tm;
+function toast(msg, duree) {
+  let t = $("#toast"); if (!t) { t = el("div", { id: "toast" }); document.body.append(t); }
+  t.textContent = msg; t.classList.remove("cache"); clearTimeout(_tm); _tm = setTimeout(() => t.classList.add("cache"), duree || 3500);
+}
+const memo = (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return localStorage; } catch (e) { return null; } })();
+
+// ------------------------------------------------------------------ QR code (mode octet, niveau M, versions 1 à 10)
+const QR = (() => {
+  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BL = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const brut = (v) => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const mots = (v) => Math.floor(brut(v) / 8) - ECC[v] * BL[v];
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const diviseur = (d) => { const r = new Array(d - 1).fill(0).concat([1]); let rac = 1;
+    for (let i = 0; i < d; i++) { for (let j = 0; j < d; j++) { r[j] = mul(r[j], rac); if (j + 1 < d) r[j] ^= r[j + 1]; } rac = mul(rac, 2); } return r; };
+  const reste = (data, dv) => { const r = new Array(dv.length).fill(0);
+    for (const b of data) { const f = b ^ r.shift(); r.push(0); dv.forEach((c, i) => { r[i] ^= mul(c, f); }); } return r; };
+  function matrice(texte) {
+    const data = Array.from(new TextEncoder().encode(texte));
+    let ver = 1, cap = 0, cc = 8;
+    for (; ver <= 10; ver++) { cap = mots(ver) * 8; cc = ver < 10 ? 8 : 16; if (4 + cc + data.length * 8 <= cap) break; }
+    if (ver > 10) throw new Error("Texte trop long");
+    const bits = []; const aj = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+    aj(4, 4); aj(data.length, cc); data.forEach((b) => aj(b, 8));
+    aj(0, Math.min(4, cap - bits.length)); aj(0, (8 - bits.length % 8) % 8);
+    for (let p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) aj(p, 8);
+    const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+    const nb = BL[ver], ecc = ECC[ver], tot = Math.floor(brut(ver) / 8), courts = nb - tot % nb, lc = Math.floor(tot / nb), dv = diviseur(ecc);
+    const blocs = []; let k = 0;
+    for (let i = 0; i < nb; i++) { const d = cw.slice(k, k + lc - ecc + (i < courts ? 0 : 1)); k += d.length; const e = reste(d, dv); if (i < courts) d.push(0); blocs.push(d.concat(e)); }
+    const tous = [];
+    for (let i = 0; i < blocs[0].length; i++) blocs.forEach((b, j) => { if (i !== lc - ecc || j >= courts) tous.push(b[i]); });
+    const T = ver * 4 + 17, M = [...Array(T)].map(() => Array(T).fill(false)), F = [...Array(T)].map(() => Array(T).fill(false));
+    const poser = (x, y, v) => { M[y][x] = v; F[y][x] = true; };
+    for (let i = 0; i < T; i++) { poser(6, i, i % 2 === 0); poser(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [T - 4, 3], [3, T - 4]])
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy;
+        if (x >= 0 && x < T && y >= 0 && y < T) { const d = Math.max(Math.abs(dx), Math.abs(dy)); poser(x, y, d !== 2 && d !== 4); } }
+    if (ver > 1) {
+      const n = Math.floor(ver / 7) + 2, pas = Math.floor((ver * 8 + n * 3 + 5) / (n * 4 - 4)) * 2;
+      const pos = []; for (let i = 0; i < n - 1; i++) pos.push(T - 7 - i * pas); pos.push(6); pos.reverse();
+      pos.forEach((a, i) => pos.forEach((b, j) => {
+        if ((i === 0 && j === 0) || (i === 0 && j === n - 1) || (i === n - 1 && j === 0)) return;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) poser(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }));
+    }
+    const format = (m) => { const d = m; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const f = ((d << 10) | r) ^ 0x5412, b = (i) => ((f >>> i) & 1) !== 0;
+      for (let i = 0; i < 6; i++) poser(8, i, b(i)); poser(8, 7, b(6)); poser(8, 8, b(7)); poser(7, 8, b(8));
+      for (let i = 9; i < 15; i++) poser(14 - i, 8, b(i)); for (let i = 0; i < 8; i++) poser(T - 1 - i, 8, b(i));
+      for (let i = 8; i < 15; i++) poser(8, T - 15 + i, b(i)); poser(8, T - 8, true); };
+    format(0);
+    if (ver >= 7) { let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const vb = (ver << 12) | r;
+      for (let i = 0; i < 18; i++) { const v = ((vb >>> i) & 1) !== 0, a = T - 11 + i % 3, b2 = Math.floor(i / 3); poser(a, b2, v); poser(b2, a, v); } }
+    let i = 0;
+    for (let dr = T - 1; dr >= 1; dr -= 2) { if (dr === 6) dr = 5;
+      for (let vert = 0; vert < T; vert++) for (let j = 0; j < 2; j++) { const x = dr - j, monte = ((dr + 1) & 2) === 0, y = monte ? T - 1 - vert : vert;
+        if (!F[y][x] && i < tous.length * 8) { M[y][x] = ((tous[i >>> 3] >>> (7 - (i & 7))) & 1) !== 0; i++; } } }
+    const cond = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+      (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const appliquer = (m) => { for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (!F[y][x] && cond[m](x, y)) M[y][x] = !M[y][x]; };
+    const penalite = () => { let p = 0; const lignes = M.concat(M[0].map((_, x) => M.map((l) => l[x])));
+      for (const l of lignes) { let s = 0, prec = null; for (const v of l) { if (v === prec) s++; else { if (s >= 5) p += s - 2; s = 1; prec = v; } } if (s >= 5) p += s - 2; }
+      for (let y = 0; y < T - 1; y++) for (let x = 0; x < T - 1; x++) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) p += 3; }
+      const noirs = M.flat().filter(Boolean).length, tt = T * T; p += Math.floor((Math.abs(noirs * 20 - tt * 10) + tt - 1) / tt) * 10; return p; };
+    let meilleur = 0, min = Infinity;
+    for (let m = 0; m < 8; m++) { appliquer(m); format(m); const s = penalite(); if (s < min) { min = s; meilleur = m; } appliquer(m); }
+    appliquer(meilleur); format(meilleur);
+    return M;
+  }
+  function svg(texte) {
+    const M = matrice(texte), n = M.length, t = n + 8; let d = "";
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (M[y][x]) d += `M${x + 4},${y + 4}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  return { matrice, svg };
+})();
+window.QR = QR;
+
+// ------------------------------------------------------------------ base de données (Firebase ou démo locale)
+const configuree = !!(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.databaseURL);
+
+async function baseFirebase(cfg) {
+  const V = "10.12.2", B = "https://www.gstatic.com/firebasejs/" + V + "/";
+  const [A, AU, D] = await Promise.all([import(B + "firebase-app.js"), import(B + "firebase-auth.js"), import(B + "firebase-database.js")]);
+  const app = A.initializeApp(cfg);
+  const cred = await AU.signInAnonymously(AU.getAuth(app));
+  const db = D.getDatabase(app);
+  let decalage = 0;
+  D.onValue(D.ref(db, ".info/serverTimeOffset"), (s) => { decalage = s.val() || 0; });
+  return {
+    uid: cred.user.uid, mode: "enligne",
+    set: (p, v) => D.set(D.ref(db, p), v),
+    update: (p, o) => D.update(D.ref(db, p), o),
+    get: async (p) => (await D.get(D.ref(db, p))).val(),
+    on: (p, cb) => D.onValue(D.ref(db, p), (s) => cb(s.val()), (e) => toast("Accès refusé par Firebase : " + e.message, 8000)),
+    ts: () => D.serverTimestamp(),
+    now: () => Date.now() + decalage,
+  };
+}
+
+function baseDemo() {
+  const CLE = "quizclasse_demo";
+  const canal = "BroadcastChannel" in window ? new BroadcastChannel(CLE) : null;
+  const lire = () => { try { return JSON.parse(memo.getItem(CLE)) || {}; } catch (e) { return {}; } };
+  let arbre = lire();
+  const ecouteurs = new Set();
+  const notifier = () => queueMicrotask(() => { for (const e of [...ecouteurs]) e(); });
+  if (canal) canal.onmessage = () => { arbre = lire(); notifier(); };
+  window.addEventListener("storage", (e) => { if (e.key === CLE) { arbre = lire(); notifier(); } });
+  const segs = (p) => p.split("/").filter(Boolean);
+  const lireChemin = (p) => segs(p).reduce((o, k) => (o == null ? undefined : o[k]), arbre);
+  const ts = (v) => (v && v.__ts ? Date.now() : Array.isArray(v) ? v.map(ts) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ts(x)])) : v);
+  const poser = (p, v) => { const s = segs(p); let o = arbre;
+    for (const k of s.slice(0, -1)) { if (typeof o[k] !== "object" || o[k] === null) o[k] = {}; o = o[k]; }
+    if (v === null || v === undefined) delete o[s[s.length - 1]]; else o[s[s.length - 1]] = v; };
+  const ecrire = () => { memo.setItem(CLE, JSON.stringify(arbre)); if (canal) canal.postMessage(1); notifier(); };
+  let uid = sessionStorage.getItem("quizclasse_demo_uid");
+  if (!uid) { uid = "demo" + Math.random().toString(36).slice(2, 10); sessionStorage.setItem("quizclasse_demo_uid", uid); }
+  return {
+    uid, mode: "demo",
+    set: async (p, v) => { arbre = lire(); poser(p, ts(v)); ecrire(); },
+    update: async (p, o) => { arbre = lire(); for (const [k, v] of Object.entries(o)) poser(p + "/" + k, ts(v)); ecrire(); },
+    get: async (p) => { arbre = lire(); const v = lireChemin(p); return v === undefined ? null : JSON.parse(JSON.stringify(v)); },
+    on: (p, cb) => { let prec; const f = () => { const v = lireChemin(p); const j = JSON.stringify(v === undefined ? null : v);
+        if (j !== prec) { prec = j; cb(JSON.parse(j)); } };
+      ecouteurs.add(f); f(); return () => ecouteurs.delete(f); },
+    ts: () => ({ __ts: 1 }),
+    now: () => Date.now(),
+  };
+}
+
+// ------------------------------------------------------------------ bibliothèque de quiz (IndexedDB du navigateur)
+const Biblio = (() => {
+  let dbp;
+  const ouvrir = () => dbp || (dbp = new Promise((ok, ko) => {
+    const r = indexedDB.open("quizclasse", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("quiz", { keyPath: "id" });
+    r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+  }));
+  const tx = async (mode, f) => { const db = await ouvrir(); return new Promise((ok, ko) => {
+    const t = db.transaction("quiz", mode); const res = f(t.objectStore("quiz"));
+    t.oncomplete = () => ok(res && res.result); t.onerror = () => ko(t.error); }); };
+  return {
+    tous: async () => (await tx("readonly", (s) => s.getAll())) || [],
+    lire: (id) => tx("readonly", (s) => s.get(id)),
+    ecrire: (q) => tx("readwrite", (s) => s.put(q)),
+    supprimer: (id) => tx("readwrite", (s) => s.delete(id)),
+  };
+})();
+const nouvelId = () => "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function nettoyerQuiz(q) {
+  if (!q || typeof q !== "object" || !Array.isArray(q.questions) || !q.questions.length) throw new Error("le quiz ne contient aucune question");
+  return { titre: String(q.titre || "Quiz sans titre").trim().slice(0, 120), questions: q.questions.map((qu, n) => {
+    const reponses = (qu.reponses || []).map((r) => String(r).trim().slice(0, 150));
+    if (!String(qu.texte || "").trim()) throw new Error("question " + (n + 1) + " : l'énoncé est vide");
+    if (reponses.length < 2 || reponses.length > 4) throw new Error("question " + (n + 1) + " : il faut entre 2 et 4 réponses");
+    if (reponses.some((r) => !r)) throw new Error("question " + (n + 1) + " : une réponse est vide");
+    const correctes = [...new Set((qu.correctes || []).map(Number))].filter((c) => c >= 0 && c < reponses.length).sort();
+    if (!correctes.length) throw new Error("question " + (n + 1) + " : cochez au moins une bonne réponse");
+    const image = typeof qu.image === "string" && qu.image.startsWith("data:image/") ? qu.image : "";
+    return { texte: String(qu.texte).trim().slice(0, 400), image, reponses, correctes,
+      duree: Math.max(5, Math.min(240, parseInt(qu.duree, 10) || 20)), points: [0, 1, 2].includes(+qu.points) ? +qu.points : 1 };
+  }) };
+}
+
+function telecharger(nom, contenu, type) {
+  const a = el("a", { href: URL.createObjectURL(new Blob([contenu], { type })), download: nom });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const nomFichier = (t) => (t.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "quiz");
+
+// ======================================================================
+//                               ANIMATEUR
+// ======================================================================
+const Animateur = (DB) => {
+  const app = $("#app");
+  let P = null;            // partie en cours
+  let ticker = null;
+  const lienJoueur = (pin) => location.origin + location.pathname + "?pin=" + pin;
+
+  function bandeau() {
+    return DB.mode === "demo"
+      ? el("div", { class: "bandeau demo" }, el("b", {}, "Mode démonstration. "),
+          "Firebase n'est pas encore configuré : les participants doivent ouvrir la page dans d'autres onglets de ce même navigateur. Le fichier GUIDE explique comment passer en ligne.")
+      : el("div", { class: "bandeau enligne" }, "✓ En ligne : les participants peuvent rejoindre depuis n'importe quel appareil connecté à internet.");
+  }
+  function entete(sousTitre, ...boutons) {
+    return el("header", { class: "barre" }, el("h1", {}, el("span", { class: "logo" }, "Quiz", el("b", {}, "Classe")), sousTitre ? " · " + sousTitre : ""),
+      ...boutons, el("button", { class: "bouton discret petit", onclick: pleinEcran }, "⛶ Plein écran"));
+  }
+  function pleinEcran() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches("input, textarea, select") || $("dialog[open]")) return;
+    if (e.key === "f" || e.key === "F") pleinEcran();
+    if ((e.key === " " || e.key === "Enter") && P && P.etat !== "fin") { e.preventDefault(); suivant(); }
+  });
+
+  // ---------------- accueil
+  async function accueil() {
+    document.body.className = "";
+    let liste = await Biblio.tous();
+    if (!liste.length && !(memo && memo.getItem("quizclasse_exemple_vu"))) {
+      await Biblio.ecrire({ id: nouvelId(), ...QUIZ_EXEMPLE, modifie: Date.now() });
+      if (memo) memo.setItem("quizclasse_exemple_vu", "1");
+      liste = await Biblio.tous();
+    }
+    liste.sort((a, b) => (b.modifie || 0) - (a.modifie || 0));
+    app.replaceChildren(entete(""), bandeau(), el("div", { class: "accueil" },
+      el("h2", {}, "Vos quiz"),
+      el("div", { class: "actions" },
+        el("button", { class: "bouton", onclick: () => editeur(null) }, "＋ Créer un quiz"),
+        el("button", { class: "bouton secondaire", onclick: () => $("#fichier-import").click() }, "Importer des fichiers .json"),
+        liste.length ? el("button", { class: "bouton discret", onclick: () => telecharger("mes-quiz.json",
+          JSON.stringify(liste.map(({ id, modifie, ...q }) => q), null, 1), "application/json") }, "Sauvegarder tous mes quiz") : null),
+      liste.length ? el("div", { class: "grille-quiz" }, liste.map(carte)) : el("p", { class: "note" }, "Aucun quiz pour l'instant."),
+      el("p", { class: "note" }, "Vos quiz sont enregistrés dans ce navigateur, sur cet ordinateur. Pensez à les sauvegarder de temps en temps : vider les données du navigateur les effacerait. Les fichiers .json sont compatibles avec la version Linux de QuizClasse.")));
+  }
+  function carte(q) {
+    return el("div", { class: "carte-quiz" }, el("h3", {}, q.titre),
+      el("div", { class: "meta" }, q.questions.length + (q.questions.length > 1 ? " questions" : " question")),
+      el("div", { class: "ligne" },
+        el("button", { class: "bouton", onclick: () => lancer(q) }, "▶ Lancer"),
+        el("button", { class: "bouton secondaire", onclick: () => editeur(q) }, "Modifier"),
+        el("button", { class: "bouton secondaire", onclick: async () => {
+          const { id, modifie, ...c } = q; await Biblio.ecrire({ ...c, id: nouvelId(), titre: (q.titre + " (copie)").slice(0, 120), modifie: Date.now() }); accueil(); } }, "Dupliquer"),
+        el("button", { class: "bouton secondaire", onclick: () => { const { id, modifie, ...c } = q;
+          telecharger(nomFichier(q.titre) + ".json", JSON.stringify(c, null, 1), "application/json"); } }, "Exporter"),
+        el("button", { class: "bouton secondaire", onclick: async () => {
+          if (confirm("Supprimer définitivement le quiz « " + q.titre + " » ?")) { await Biblio.supprimer(q.id); accueil(); } } }, "Supprimer")));
+  }
+  $("#fichier-import").onchange = async (e) => {
+    const fichiers = [...e.target.files]; e.target.value = ""; let n = 0;
+    for (const f of fichiers) {
+      try { let d = JSON.parse(await f.text()); if (!Array.isArray(d)) d = [d];
+        for (const q of d) { await Biblio.ecrire({ ...nettoyerQuiz(q), id: nouvelId(), modifie: Date.now() }); n++; } }
+      catch (err) { toast(f.name + " : " + err.message, 6000); }
+    }
+    if (n) { toast(n + " quiz importé(s)."); accueil(); }
+  };
+
+  // ---------------- éditeur
+  function editeur(source) {
+    document.body.className = "editeur";
+    const quiz = source ? JSON.parse(JSON.stringify(source)) : { id: null, titre: "", questions: [nouvelleQ(false)] };
+    let modifie = false;
+    const marquer = () => { modifie = true; };
+    function nouvelleQ(vf) { return vf ? { texte: "", image: "", reponses: ["Vrai", "Faux"], correctes: [0], duree: 20, points: 1 }
+      : { texte: "", image: "", reponses: ["", "", "", ""], correctes: [0], duree: 20, points: 1 }; }
+    const titre = el("input", { placeholder: "Titre du quiz", maxlength: 120, oninput: (e) => { quiz.titre = e.target.value; marquer(); } });
+    titre.value = quiz.titre;
+    const zone = el("div");
+    const enregistrer = async () => {
+      try { const propre = nettoyerQuiz(quiz); quiz.id = quiz.id || nouvelId();
+        await Biblio.ecrire({ ...propre, id: quiz.id, modifie: Date.now() }); modifie = false; toast("Quiz enregistré ✓"); }
+      catch (err) { toast("Impossible d'enregistrer : " + err.message, 6000); }
+    };
+    const retour = () => { if (!modifie || confirm("Quitter sans enregistrer les modifications ?")) { document.removeEventListener("keydown", raccourci); accueil(); } };
+    const raccourci = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); enregistrer(); } };
+    document.addEventListener("keydown", raccourci);
+    const DUREES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
+    function dessiner() { zone.replaceChildren(...quiz.questions.map(carteQ)); }
+    function carteQ(q, i) {
+      const n = quiz.questions.length;
+      const bouger = (d) => { const j = i + d; if (j < 0 || j >= n) return; [quiz.questions[i], quiz.questions[j]] = [quiz.questions[j], quiz.questions[i]]; marquer(); dessiner(); };
+      const texte = el("textarea", { placeholder: "Énoncé de la question", maxlength: 400, oninput: (e) => { q.texte = e.target.value; marquer(); } });
+      texte.value = q.texte;
+      const reps = el("div", { class: "reps" }, q.reponses.map((r, k) => {
+        const champ = el("input", { type: "text", maxlength: 150, placeholder: "Réponse " + (k + 1), oninput: (e) => { q.reponses[k] = e.target.value; marquer(); } });
+        champ.value = r;
+        const coche = el("input", { type: "checkbox", onchange: (e) => { q.correctes = q.correctes.filter((c) => c !== k); if (e.target.checked) q.correctes.push(k); q.correctes.sort(); marquer(); } });
+        coche.checked = q.correctes.includes(k);
+        return el("div", { class: "rep-edit r" + k }, forme(k), champ, el("label", {}, coche, "juste"),
+          q.reponses.length > 2 ? el("button", { class: "suppr", title: "Retirer cette réponse", onclick: () => {
+            q.reponses.splice(k, 1); q.correctes = q.correctes.filter((c) => c !== k).map((c) => (c > k ? c - 1 : c)); marquer(); dessiner(); } }, "×") : null);
+      }));
+      const duree = el("select", { onchange: (e) => { q.duree = +e.target.value; marquer(); } },
+        [...new Set([...DUREES, q.duree])].sort((a, b) => a - b).map((s) => el("option", { value: s, selected: s === q.duree }, s + " s")));
+      const points = el("select", { onchange: (e) => { q.points = +e.target.value; marquer(); } },
+        [[1, "points normaux"], [2, "points doublés"], [0, "sans points"]].map(([v, t]) => el("option", { value: v, selected: v === q.points }, t)));
+      const fichier = el("input", { type: "file", accept: "image/*", class: "cache", onchange: async (e) => {
+        const f = e.target.files[0]; if (!f) return; try { q.image = await reduireImage(f); marquer(); dessiner(); } catch (err) { toast("Image illisible."); } } });
+      return el("div", { class: "carte-q" },
+        el("div", { class: "tete" }, el("span", { class: "num" }, "Question " + (i + 1)),
+          el("button", { title: "Monter", onclick: () => bouger(-1), disabled: i === 0 }, "↑"),
+          el("button", { title: "Descendre", onclick: () => bouger(1), disabled: i === n - 1 }, "↓"),
+          el("button", { onclick: () => { quiz.questions.splice(i + 1, 0, JSON.parse(JSON.stringify(q))); marquer(); dessiner(); } }, "Dupliquer"),
+          el("button", { onclick: () => { if (confirm("Supprimer cette question ?")) { quiz.questions.splice(i, 1); marquer(); dessiner(); } } }, "Supprimer")),
+        texte, reps,
+        el("div", { class: "options" }, el("label", {}, "Durée : ", duree), el("label", {}, points),
+          q.reponses.length < 4 ? el("button", { class: "bouton secondaire petit", onclick: () => { q.reponses.push(""); marquer(); dessiner(); } }, "＋ Réponse") : null,
+          el("button", { class: "bouton secondaire petit", onclick: () => fichier.click() }, q.image ? "Changer l'image" : "＋ Image"),
+          q.image ? el("button", { class: "bouton secondaire petit", onclick: () => { q.image = ""; marquer(); dessiner(); } }, "Retirer l'image") : null, fichier),
+        q.image ? el("img", { class: "vignette", src: q.image, alt: "" }) : null);
+    }
+    const ajouter = (vf) => { quiz.questions.push(nouvelleQ(vf)); marquer(); dessiner(); window.scrollTo(0, document.body.scrollHeight); };
+    $("#annuler-texte").onclick = () => $("#dlg-texte").close();
+    $("#valider-texte").onclick = () => {
+      const nv = analyserTexte($("#zone-texte").value);
+      if (!nv.length) { toast("Aucune question reconnue. Vérifiez le format."); return; }
+      const sans = nv.filter((q) => !q.correctes.length).length;
+      quiz.questions = quiz.questions.filter((q) => q.texte.trim()).concat(nv);
+      $("#zone-texte").value = ""; $("#dlg-texte").close(); marquer(); dessiner();
+      toast(nv.length + " question(s) ajoutée(s)." + (sans ? " Attention : " + sans + " sans bonne réponse cochée." : ""), 5000);
+    };
+    app.replaceChildren(
+      el("header", { class: "barre" }, el("button", { class: "bouton discret petit", onclick: retour }, "← Mes quiz"), titre,
+        el("button", { class: "bouton", onclick: enregistrer }, "Enregistrer")),
+      el("main", {}, zone, el("div", { class: "bas-editeur" },
+        el("button", { class: "bouton", onclick: () => ajouter(false) }, "＋ Question à choix"),
+        el("button", { class: "bouton secondaire", onclick: () => ajouter(true) }, "＋ Vrai ou faux"),
+        el("button", { class: "bouton secondaire", onclick: () => $("#dlg-texte").showModal() }, "Importer depuis du texte…"))));
+    dessiner();
+    if (!source) titre.focus();
+  }
+  function analyserTexte(brut) {
+    const res = []; let q = null;
+    for (let l of brut.split(/\r?\n/)) {
+      l = l.trim(); if (!l) continue;
+      const t = l.match(/^(temps|durée|duree)\s*:\s*(\d+)/i);
+      if (t && q) { q.duree = Math.max(5, Math.min(240, +t[2])); continue; }
+      if (l.startsWith("?")) { q = { texte: l.slice(1).trim(), image: "", reponses: [], correctes: [], duree: 20, points: 1 }; res.push(q); continue; }
+      if ((l.startsWith("+") || l.startsWith("-")) && q) { if (q.reponses.length >= 4) continue;
+        if (l.startsWith("+")) q.correctes.push(q.reponses.length); q.reponses.push(l.slice(1).trim()); continue; }
+      if (q && !q.reponses.length) q.texte += (q.texte ? " " : "") + l;
+    }
+    return res.filter((q) => q.texte && q.reponses.length >= 2);
+  }
+  function reduireImage(f) {
+    return new Promise((ok, ko) => { const lec = new FileReader(); lec.onerror = ko;
+      lec.onload = () => { const img = new Image(); img.onerror = ko;
+        img.onload = () => { const r = Math.min(1, 1000 / Math.max(img.width, img.height)); const c = document.createElement("canvas");
+          c.width = Math.round(img.width * r); c.height = Math.round(img.height * r); const x = c.getContext("2d");
+          x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.85)); };
+        img.src = lec.result; };
+      lec.readAsDataURL(f); });
+  }
+
+  // ---------------- partie
+  const chemin = (s) => "parties/" + P.pin + (s ? "/" + s : "");
+  const desabos = [];
+  const abonner = (p, cb) => { const f = DB.on(p, cb); desabos.push(f); return f; };
+
+  async function lancer(q) {
+    let quiz; try { quiz = nettoyerQuiz(q); } catch (e) { toast("Ce quiz est incomplet : " + e.message, 6000); return; }
+    let pin = null;
+    for (let essai = 0; essai < 8 && !pin; essai++) {
+      const p = String(100000 + Math.floor(Math.random() * 900000));
+      if (await DB.get("parties/" + p + "/proprio")) continue;
+      try { await DB.set("parties/" + p + "/proprio", DB.uid); pin = p; } catch (e) { /* PIN déjà pris */ }
+    }
+    if (!pin) { toast("Impossible de créer la partie. Vérifiez la configuration Firebase (voir le GUIDE).", 8000); return; }
+    P = { pin, quiz, etat: "salle", index: -1, tDebut: 0, joueurs: {}, res: {}, reponsesQ: {}, debut: new Date(), fermeture: false };
+    await DB.set(chemin("hote"), { etat: "salle", titre: quiz.titre, total: quiz.questions.length });
+    abonner(chemin("joueurs"), (j) => { P.joueurs = j || {}; for (const id in P.joueurs) P.res[id] = P.res[id] || { score: 0, serie: 0, rang: 0, rep: {} }; rendre(); });
+    ticker = setInterval(tic, 250);
+    rendre(true);
+  }
+
+  async function ouvrirQuestion(i) {
+    P.index = i; P.etat = "question"; P.reponsesQ = {}; P.fermeture = false;
+    const q = P.quiz.questions[i];
+    P.tDebut = DB.now();
+    await DB.set(chemin("hote"), { etat: "question", index: i, total: P.quiz.questions.length, titre: P.quiz.titre,
+      t_debut: P.tDebut, duree: q.duree, question: { texte: q.texte, reponses: q.reponses, points: q.points } });
+    abonner(chemin("reponses/" + i), (r) => { if (P.index === i) { P.reponsesQ = r || {}; traiterReponses(); } });
+    rendre(true);
+  }
+  function traiterReponses() {
+    const q = P.quiz.questions[P.index], limite = P.tDebut + q.duree * 1000 + 1500;
+    for (const [id, r] of Object.entries(P.reponsesQ)) {
+      const res = P.res[id]; if (!res || !P.joueurs[id] || res.rep[P.index]) continue;
+      if (P.etat !== "question" || typeof r.choix !== "number" || r.t > limite) continue;
+      const correct = q.correctes.includes(r.choix);
+      const ecoule = Math.max(0, (r.t - P.tDebut) / 1000);
+      const points = correct ? Math.round(1000 * (1 - Math.min(1, ecoule / q.duree) / 2)) * q.points : 0;
+      res.rep[P.index] = { choix: r.choix, correct, points };
+      res.score += points; res.serie = correct ? res.serie + 1 : 0;
+    }
+  }
+  function tic() {
+    if (!P) return;
+    if (P.etat === "question") {
+      const q = P.quiz.questions[P.index];
+      const ids = Object.keys(P.joueurs), tous = ids.length && ids.every((id) => P.res[id] && P.res[id].rep[P.index]);
+      if (!P.fermeture && (tous || DB.now() >= P.tDebut + q.duree * 1000)) {
+        P.fermeture = true;
+        setTimeout(fermerQuestion, tous ? 300 : 1200);   // délai de grâce pour les réponses en route
+      }
+      majQuestion();
+    }
+  }
+  function classement() {
+    const l = Object.entries(P.joueurs).map(([id, j]) => ({ id, nom: j.nom, ...P.res[id] }));
+    l.sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom));
+    let prec = null, rang = 0; l.forEach((j, k) => { if (j.score !== prec) { rang = k + 1; prec = j.score; } j.rang = rang; P.res[j.id].rang = rang; });
+    return l;
+  }
+  async function fermerQuestion() {
+    if (!P || P.etat !== "question") return;
+    traiterReponses();
+    P.etat = "correction";
+    const q = P.quiz.questions[P.index];
+    for (const id in P.joueurs) if (P.res[id] && !P.res[id].rep[P.index]) P.res[id].serie = 0;
+    const l = classement(), maj = {};
+    for (const j of l) { const r = j.rep[P.index];
+      maj["scores/" + j.id] = { score: j.score, rang: j.rang, serie: j.serie, nb: l.length,
+        dernier: { repondu: !!r, correct: !!(r && r.correct), points: r ? r.points : 0 } }; }
+    const repart = q.reponses.map((_, k) => l.filter((j) => j.rep[P.index] && j.rep[P.index].choix === k).length);
+    P.repartition = repart;
+    maj.hote = { etat: "correction", index: P.index, total: P.quiz.questions.length, titre: P.quiz.titre,
+      question: { texte: q.texte, reponses: q.reponses, points: q.points }, correctes: q.correctes, repartition: repart };
+    await DB.update(chemin(), maj);
+    rendre(true);
+  }
+  async function suivant() {
+    if (!P) return;
+    if (P.etat === "salle") {
+      if (!Object.keys(P.joueurs).length) { toast("Personne n'a encore rejoint la partie."); return; }
+      return ouvrirQuestion(0);
+    }
+    if (P.etat === "question") { P.fermeture = true; return fermerQuestion(); }
+    if (P.etat === "correction") {
+      if (P.index >= P.quiz.questions.length - 1) return terminer();
+      P.etat = "classement";
+      const top = classement().slice(0, 5).map((j) => ({ nom: j.nom, score: j.score }));
+      await DB.set(chemin("hote"), { etat: "classement", index: P.index, total: P.quiz.questions.length, titre: P.quiz.titre, top });
+      return rendre(true);
+    }
+    if (P.etat === "classement") return ouvrirQuestion(P.index + 1);
+  }
+  async function terminer() {
+    if (P.etat === "question") { P.fermeture = true; await fermerQuestion(); }
+    P.etat = "fin";
+    const l = classement(), maj = {};
+    for (const j of l) maj["scores/" + j.id + "/rang"] = j.rang;
+    maj.hote = { etat: "fin", index: P.index, total: P.quiz.questions.length, titre: P.quiz.titre, top: l.slice(0, 3).map((j) => ({ nom: j.nom, score: j.score })) };
+    await DB.update(chemin(), maj);
+    rendre(true);
+  }
+  async function fermerPartie() {
+    if (P) { const pin = P.pin; desabos.splice(0).forEach((f) => f()); clearInterval(ticker); P = null;
+      try { await DB.set("parties/" + pin, null); } catch (e) {} }
+    accueil();
+  }
+  async function exclure(id, nom) {
+    if (!confirm("Retirer « " + nom + " » de la partie ?")) return;
+    await DB.update(chemin(), { ["joueurs/" + id]: null, ["scores/" + id]: null });
+  }
+  function csv() {
+    const l = classement(), n = P.quiz.questions.length, esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    const lignes = [["Quiz", P.quiz.titre], ["Date", P.debut.toLocaleString("fr-BE")], [],
+      ["Rang", "Pseudo", "Score", "Bonnes réponses", ...P.quiz.questions.map((_, i) => "Q" + (i + 1))]];
+    for (const j of l) lignes.push([j.rang, j.nom, j.score, Object.values(j.rep).filter((r) => r.correct).length,
+      ...P.quiz.questions.map((_, i) => (j.rep[i] ? (j.rep[i].correct ? "juste" : "faux") : "–"))]);
+    lignes.push([], ["Question", "Énoncé", "Réussite"]);
+    P.quiz.questions.forEach((q, i) => { if (i > P.index) return; const ok = l.filter((j) => j.rep[i] && j.rep[i].correct).length;
+      lignes.push(["Q" + (i + 1), q.texte, Math.round(100 * ok / (l.length || 1)) + " %"]); });
+    return "﻿" + lignes.map((r) => r.map(esc).join(";")).join("\r\n");
+  }
+
+  // ---------------- affichage de la partie
+  let cleAffichee = "";
+  function rendre(forcer) {
+    if (!P) return;
+    const cle = P.etat + "|" + P.index;
+    if (forcer || cle !== cleAffichee) {
+      cleAffichee = cle;
+      document.body.className = "";
+      if (P.etat === "salle") ecranSalle();
+      else if (P.etat === "question" || P.etat === "correction") ecranQuestion();
+      else if (P.etat === "classement") ecranClassement();
+      else if (P.etat === "fin") ecranFin();
+    }
+    if (P.etat === "salle") majSalle();
+    if (P.etat === "question" || P.etat === "correction") majQuestion();
+  }
+  function ecranSalle() {
+    const lien = lienJoueur(P.pin);
+    app.replaceChildren(entete(P.quiz.titre), DB.mode === "demo" ? bandeau() : "", el("div", { class: "salle" },
+      el("div", { class: "rejoindre" },
+        el("div", { class: "etape" }, "1. Sur votre téléphone, ouvrez :"),
+        el("div", { class: "adresse" }, (location.host + location.pathname).replace(/index\.html$/, "")),
+        el("div", { class: "etape" }, "2. Entrez le code PIN :"),
+        el("div", { class: "pin" }, P.pin.slice(0, 3) + " " + P.pin.slice(3))),
+      el("div", { class: "qr" }, el("div", { html: QR.svg(lien) }), el("p", {}, "ou scannez ce code")),
+      el("div", { class: "joueurs" },
+        el("div", { class: "entete" }, el("div", { class: "compteur", id: "compteur" }),
+          el("button", { class: "bouton discret", onclick: () => { if (confirm("Annuler cette partie ?")) fermerPartie(); } }, "Annuler"),
+          el("button", { class: "bouton", id: "btn-commencer", onclick: suivant }, "Commencer ▶")),
+        el("div", { class: "pastilles", id: "pastilles" }),
+        el("p", { class: "note" }, "Cliquez sur un pseudo pour retirer quelqu'un. Espace ou Entrée : passer à la suite. F : plein écran."))));
+  }
+  function majSalle() {
+    const ids = Object.keys(P.joueurs);
+    $("#compteur").textContent = ids.length + (ids.length > 1 ? " participants" : " participant");
+    $("#btn-commencer").disabled = !ids.length;
+    const zone = $("#pastilles");
+    for (const p of [...zone.children]) if (!P.joueurs[p.dataset.id]) p.remove();
+    const vus = new Set([...zone.children].map((p) => p.dataset.id));
+    for (const id of ids) if (!vus.has(id)) zone.append(el("button", { class: "pastille", "data-id": id, onclick: () => exclure(id, P.joueurs[id].nom) }, P.joueurs[id].nom));
+  }
+  function ecranQuestion() {
+    const q = P.quiz.questions[P.index], corr = P.etat === "correction", dernier = P.index + 1 >= P.quiz.questions.length;
+    let milieu = null;
+    if (corr) { const max = Math.max(1, ...P.repartition);
+      milieu = el("div", { class: "repartition" }, P.repartition.map((n, i) => el("div", { class: "barre-rep" + (q.correctes.includes(i) ? "" : " faux") },
+        el("div", { class: "nb" }, forme(i), n, q.correctes.includes(i) ? " ✓" : ""),
+        el("div", { class: "colonne r" + i, style: { height: Math.max(3, 85 * n / max) + "%" } }))));
+    } else if (q.image) milieu = el("img", { src: q.image, alt: "" });
+    const pts = q.points === 2 ? " · points doublés" : q.points === 0 ? " · sans points" : "";
+    app.replaceChildren(entete("Question " + (P.index + 1) + " / " + P.quiz.questions.length + pts),
+      el("div", { class: "ecran-question" },
+        el("div", { class: "enonce" }, q.texte),
+        el("div", { class: "milieu" }, corr ? el("div") : el("div", { class: "chrono", id: "chrono" }),
+          el("div", { class: "illustration" }, milieu),
+          el("div", { class: "compte" }, el("span", { id: "nb-rep" }), el("small", {}, "réponses"))),
+        el("div", { class: "tuiles" }, q.reponses.map((r, i) => el("div", { class: "tuile r" + i + (corr && !q.correctes.includes(i) ? " estompe" : "") },
+          forme(i), el("span", { class: "texte" }, r), corr && q.correctes.includes(i) ? el("span", { class: "coche" }, "✓") : null))),
+        el("div", { class: "commandes" },
+          el("button", { class: "bouton discret petit", onclick: () => { if (confirm("Arrêter la partie et afficher les résultats ?")) terminer(); } }, "Arrêter la partie"),
+          corr ? el("button", { class: "bouton", onclick: suivant }, dernier ? "Résultats finaux ▶" : "Classement ▶")
+               : el("button", { class: "bouton secondaire", onclick: suivant }, "Arrêter le chrono"))));
+  }
+  function majQuestion() {
+    const n = $("#nb-rep"); if (!n) return;
+    const ids = Object.keys(P.joueurs);
+    const nb = P.etat === "correction" ? ids.filter((id) => P.res[id] && P.res[id].rep[P.index]).length
+      : ids.filter((id) => P.reponsesQ[id]).length;
+    n.textContent = nb + " / " + ids.length;
+    const c = $("#chrono");
+    if (c) { const s = Math.max(0, Math.ceil((P.tDebut + P.quiz.questions[P.index].duree * 1000 - DB.now()) / 1000)); c.textContent = s; c.classList.toggle("urgent", s <= 5); }
+  }
+  function ecranClassement() {
+    app.replaceChildren(entete("après la question " + (P.index + 1) + " / " + P.quiz.questions.length), el("div", { class: "ecran-classement" },
+      el("h2", {}, "Classement"),
+      classement().slice(0, 5).map((j) => el("div", { class: "rang-ligne" }, el("span", { class: "pos" }, j.rang), el("span", { class: "nom" }, j.nom), el("span", {}, nombre(j.score)))),
+      el("div", { class: "commandes", style: { marginTop: "1.5rem" } }, el("button", { class: "bouton", onclick: suivant }, "Question suivante ▶"))));
+  }
+  function ecranFin() {
+    const c = classement(), total = P.quiz.questions.length;
+    const marche = (j, p) => (j ? el("div", { class: "marche p" + p }, el("div", { class: "nom" }, j.nom), el("div", { class: "score" }, nombre(j.score) + " pts"), el("div", { class: "socle" }, p)) : el("div", { class: "marche" }));
+    app.replaceChildren(entete(P.quiz.titre), el("div", { class: "ecran-classement" },
+      el("h2", {}, "Podium"),
+      el("div", { class: "podium" }, marche(c[1], 2), marche(c[0], 1), marche(c[2], 3)),
+      el("div", { class: "commandes", style: { justifyContent: "center", margin: "1rem 0" } },
+        el("button", { class: "bouton secondaire", onclick: () => telecharger("resultats_" + nomFichier(P.quiz.titre) + "_" + P.debut.toISOString().slice(0, 10) + ".csv", csv(), "text/csv;charset=utf-8") }, "Télécharger les résultats (CSV)"),
+        el("button", { class: "bouton", onclick: fermerPartie }, "Terminer et revenir aux quiz")),
+      el("p", { class: "note", style: { textAlign: "center" } }, "Téléchargez les résultats avant de revenir aux quiz : ils ne sont pas conservés ailleurs."),
+      el("table", { class: "tableau-final" },
+        el("tr", {}, el("th", {}, "Rang"), el("th", {}, "Pseudo"), el("th", {}, "Bonnes réponses"), el("th", {}, "Score")),
+        c.map((j) => el("tr", {}, el("td", {}, j.rang), el("td", {}, j.nom), el("td", {}, Object.values(j.rep).filter((r) => r.correct).length + " / " + total), el("td", {}, nombre(j.score)))))));
+  }
+  window.addEventListener("beforeunload", (e) => { if (P && P.etat !== "fin") { e.preventDefault(); e.returnValue = ""; } });
+
+  accueil();
+};
+
+// ======================================================================
+//                               PARTICIPANT
+// ======================================================================
+const Joueur = (DB) => {
+  document.body.className = "";
+  const app = $("#app");
+  app.replaceChildren(el("div", { class: "joueur" },
+    el("div", { class: "haut cache", id: "haut" }, el("span", { id: "nom" }), el("span", { class: "scorebadge", id: "score" }, "0")),
+    el("main", { id: "vue" })));
+  const vue = $("#vue");
+  let pin = null, moi = null, hote = null, score = null, cle = "", envoye = -1, desabos = [], fini = false;
+  const quitter = () => { desabos.splice(0).forEach((f) => f()); if (memo) memo.removeItem("quizclasse_pin"); pin = null; moi = null; };
+
+  function ecranRejoindre(message) {
+    $("#haut").classList.add("cache"); cle = "rejoindre";
+    const pinUrl = new URLSearchParams(location.search).get("pin") || "";
+    const champPin = el("input", { inputmode: "numeric", maxlength: 6, placeholder: "Code PIN", value: pinUrl, autocomplete: "off" });
+    const champNom = el("input", { maxlength: 20, placeholder: "Votre pseudo", autocomplete: "off" });
+    const err = el("div", { class: "erreur" }, message || "");
+    const bouton = el("button", { class: "bouton", type: "submit" }, "Entrer");
+    vue.replaceChildren(el("div", { class: "centre" }, el("form", { class: "formulaire", onsubmit: async (e) => {
+      e.preventDefault(); err.textContent = ""; bouton.disabled = true;
+      try { await rejoindre(champPin.value.replace(/\D/g, ""), champNom.value.replace(/\s+/g, " ").trim().slice(0, 20)); }
+      catch (x) { err.textContent = x.message; } finally { bouton.disabled = false; } } },
+      el("h1", {}, el("span", { class: "logo" }, "Quiz", el("b", { style: { color: "#d99a00" } }, "Classe"))),
+      champPin, champNom, bouton, err,
+      DB.mode === "demo" ? el("p", { style: { fontSize: ".85rem", color: "#6b6a80", margin: 0 } }, "Mode démonstration : ouvrez cette page dans un autre onglet du même navigateur que l'animateur.") : null)));
+    (pinUrl ? champNom : champPin).focus();
+  }
+  async function rejoindre(p, nom) {
+    if (!/^\d{6}$/.test(p)) throw new Error("Le code PIN compte 6 chiffres.");
+    if (!nom) throw new Error("Choisissez un pseudo.");
+    const h = await DB.get("parties/" + p + "/hote");
+    if (!h) throw new Error("Aucune partie avec ce code PIN.");
+    if (h.etat === "fin") throw new Error("Cette partie est terminée.");
+    const js = (await DB.get("parties/" + p + "/joueurs")) || {};
+    if (Object.entries(js).some(([id, j]) => id !== DB.uid && j.nom.toLowerCase() === nom.toLowerCase())) throw new Error("Ce pseudo est déjà pris.");
+    await DB.set("parties/" + p + "/joueurs/" + DB.uid, { nom, rejoint: DB.ts() });
+    if (memo) memo.setItem("quizclasse_pin", p);
+    suivre(p);
+  }
+  function suivre(p) {
+    pin = p; cle = ""; fini = false;
+    const base = "parties/" + p + "/";
+    let vuMoi = false;
+    desabos.push(DB.on(base + "joueurs/" + DB.uid, (j) => {
+      if (j) { vuMoi = true; moi = j; $("#nom").textContent = j.nom; $("#haut").classList.remove("cache"); afficher(); }
+      else if (vuMoi && !fini) { quitter(); ecranRejoindre("Vous avez été retiré de la partie, ou elle a été fermée."); }
+    }));
+    desabos.push(DB.on(base + "hote", (h) => {
+      if (!h) { if (fini) return; if (moi) { quitter(); ecranRejoindre("La partie a été fermée."); } return; }
+      hote = h; if (h.etat === "fin") fini = true; afficher(); }));
+    desabos.push(DB.on(base + "scores/" + DB.uid, (s) => { score = s; afficher(); }));
+  }
+  function afficher() {
+    if (!pin || !hote || !moi) return;
+    $("#score").textContent = nombre(score ? score.score : 0);
+    let k = hote.etat + "|" + hote.index;
+    const repondu = hote.etat === "question" && envoye === hote.index;
+    if (repondu) k += "|ok";
+    if ((hote.etat === "correction" || hote.etat === "fin") && score) k += "|" + score.score + "|" + score.rang;
+    if (k === cle) return; cle = k;
+    if (hote.etat === "salle") attente("Vous êtes dans la partie !", "Votre pseudo apparaît à l'écran. Attendez le début…");
+    else if (hote.etat === "question") repondu ? attente("Réponse envoyée", "Patientez…") : ecranQuestion();
+    else if (hote.etat === "correction" || hote.etat === "fin") verdict();
+    else if (hote.etat === "classement") attente("Regardez le classement à l'écran", score ? "Vous êtes " + rangTexte(score.rang) + " · question suivante dans un instant" : "");
+  }
+  function attente(t, s) { vue.replaceChildren(el("div", { class: "centre" }, el("div", { class: "grand" }, t), s ? el("div", { class: "moyen" }, s) : null, el("div", { class: "attente-anim" }))); }
+  function ecranQuestion() {
+    const h = hote, q = { ...h.question, reponses: liste(h.question.reponses) }, i = h.index;
+    const repondre = async (c) => {
+      envoye = i; afficher();
+      try { await DB.set("parties/" + pin + "/reponses/" + i + "/" + DB.uid, { choix: c, t: DB.ts() }); }
+      catch (e) { toast("Réponse refusée (trop tard ?)"); }
+    };
+    const mc = el("div", { class: "minichrono" });
+    vue.replaceChildren(el("div", { class: "question-joueur" }, q.texte), mc,
+      el("div", { class: "boutons-reponse" + (q.reponses.length === 2 ? " deux" : "") },
+        q.reponses.map((r, k) => el("button", { class: "btn-rep r" + k, onclick: () => repondre(k) }, forme(k), r))));
+    const maj = () => { if (!mc.isConnected) return clearInterval(t);
+      mc.textContent = Math.max(0, Math.ceil((h.t_debut + h.duree * 1000 - DB.now()) / 1000)) + " s"; };
+    const t = setInterval(maj, 250); maj();
+  }
+  function verdict() {
+    if (!score) return attente("Correction en cours…", "");
+    const r = score.dernier || {}, fin = hote.etat === "fin";
+    let cl = "neutre", ic = "⏱", ti = "Pas de réponse";
+    if (r.repondu && r.correct) { cl = "ok"; ic = "✓"; ti = "Bonne réponse !"; } else if (r.repondu) { cl = "ko"; ic = "✗"; ti = "Raté…"; }
+    vue.replaceChildren(el("div", { class: "verdict " + (fin ? "neutre" : cl) },
+      el("div", { class: "icone" }, fin ? (score.rang <= 3 ? ["🥇", "🥈", "🥉"][score.rang - 1] : "🏁") : ic),
+      el("div", { class: "titre" }, fin ? "Partie terminée" : ti),
+      !fin && r.correct ? el("div", { class: "points" }, "+ " + nombre(r.points)) : null,
+      !fin && score.serie >= 2 ? el("div", { class: "moyen" }, score.serie + " bonnes réponses d'affilée") : null,
+      el("div", { class: "moyen" }, (fin ? "Score final : " : "Score : ") + nombre(score.score) + (fin ? " points" : "")),
+      el("div", { class: "grand" }, "Vous êtes " + rangTexte(score.rang) + " sur " + score.nb)));
+  }
+
+  (async () => {
+    const enCours = memo && memo.getItem("quizclasse_pin");
+    const pinUrl = new URLSearchParams(location.search).get("pin");
+    if (enCours && (!pinUrl || pinUrl === enCours) && await DB.get("parties/" + enCours + "/joueurs/" + DB.uid)) { suivre(enCours); attente("Reconnexion…", ""); }
+    else ecranRejoindre();
+  })();
+};
+
+// ------------------------------------------------------------------ démarrage
+(async () => {
+  let DB;
+  try { DB = configuree ? await baseFirebase(firebaseConfig) : baseDemo(); }
+  catch (e) {
+    $("#app").replaceChildren(el("div", { style: { padding: "2rem", maxWidth: "640px" } }, el("h2", {}, "Connexion impossible"),
+      el("p", {}, "QuizClasse n'arrive pas à se connecter à Firebase. Vérifiez la connexion internet, puis la configuration (connexion anonyme activée, adresse de la base de données)."),
+      el("p", { style: { opacity: .8 } }, "Détail : " + e.message)));
+    return;
+  }
+  if (!memo && DB.mode === "demo") { $("#app").textContent = "Ce navigateur bloque le stockage local : le mode démonstration ne peut pas fonctionner."; return; }
+  window.QC_DB = DB;
+  if (location.hash === "#animateur") Animateur(DB); else Joueur(DB);
+  window.addEventListener("hashchange", () => location.reload());
+})();
+</script>
+</body>
+</html>
