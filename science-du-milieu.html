@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Science du milieu – révision</title>
+<meta name="claude:search" content="Quiz de révision autonome de 60 questions à choix multiple sur le cours Science du milieu (écologie, Bac 1) : développement durable, éléments d'écologie, facteurs écologiques, flux d'énergie et cycles de la matière. On répond à son rythme, sans chronomètre ni classement, et chaque réponse est corrigée et expliquée tout de suite. Au bout, un bilan liste les erreurs et permet de les refaire.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f2,#0f1a14);--carte:light-dark(#ffffff,#18271e);--ink:light-dark(#14231a,#e8f0ea);--doux:light-dark(#506357,#a3b6a9);--vert:#1f6b45;--fond:light-dark(#1f6b45,#143d28);--acc:#f2b632;--ok:light-dark(#1d7a46,#4fc184);--ko:light-dark(#c2361f,#ff7a63);--ligne:light-dark(#d9e3dc,#2a3d31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.gros{font-family:Outfit,system-ui,sans-serif;line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mur{max-width:760px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--fond);color:#fff;padding:22px 0 26px}
+header .mur{display:flex;flex-direction:column;gap:6px}
+header h1{font-size:clamp(30px,6vw,44px);font-weight:800}
+header p{margin:0;color:#d6eadc;max-width:60ch}
+.barre{height:8px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin-top:12px}
+.barre div{height:100%;width:0;background:var(--acc);transition:width .3s}
+.etat{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:#d6eadc;margin-top:6px}
+</style>
+<header><div class="mur">
+  <h1>Science du milieu</h1>
+  <p>60 questions de révision, à faire à son rythme. Chaque réponse est corrigée et expliquée tout de suite.</p>
+  <div class="barre"><div id="prog"></div></div>
+  <div class="etat"><span id="etat-q"></span><span id="etat-s"></span></div>
+</div></header>
+<style>
+main{padding:22px 0 48px}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:16px;padding:22px}
+.choix{display:grid;gap:10px;margin:18px 0}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:start;width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:2px solid var(--ligne);background:var(--bg);color:var(--ink)}
+.opt b{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--fond);color:#fff;font:700 14px Outfit,sans-serif}
+.opt:hover:not(:disabled){border-color:var(--vert)}
+.opt:disabled{cursor:default}
+.opt.juste{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--carte))}
+.opt.juste b{background:var(--ok)}
+.opt.faux{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 12%,var(--carte))}
+.opt.faux b{background:var(--ko)}
+.opt.eteint{opacity:.55}
+.enonce{font:700 clamp(20px,4vw,25px)/1.3 Outfit,sans-serif}
+.partie{font-size:14px;color:var(--doux);margin-bottom:8px}
+.explic{border-radius:12px;padding:14px 16px;background:color-mix(in srgb,var(--acc) 16%,var(--carte));border-left:5px solid var(--acc)}
+.explic strong{display:block;margin-bottom:2px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{min-height:46px;padding:10px 20px;border-radius:12px;border:0;background:var(--vert);color:#fff;font-weight:600}
+.btn.sec{background:transparent;color:var(--ink);border:2px solid var(--ligne)}
+.sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:12px 0 4px}
+.sel button{min-height:48px;padding:10px 12px;border-radius:12px;border:2px solid var(--ligne);background:var(--bg);color:var(--ink);text-align:start}
+.sel button[aria-pressed=true]{border-color:var(--vert);background:color-mix(in srgb,var(--vert) 14%,var(--carte));font-weight:600}
+.sel small{display:block;color:var(--doux)}
+.score{font:800 clamp(44px,10vw,64px)/1 Outfit,sans-serif;color:var(--vert)}
+.parts{display:grid;gap:8px;margin:16px 0}
+.parts div{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:15px}
+.jauge{grid-column:1/-1;height:8px;border-radius:99px;background:var(--ligne);overflow:hidden}
+.jauge i{display:block;height:100%;background:var(--vert)}
+.erreur{border-top:1px solid var(--ligne);padding:14px 0}
+.erreur p{margin:4px 0}
+.note{font-size:14px;color:var(--doux)}
+</style>
+<main><div class="mur"><div class="carte" id="vue"><p>Chargement…</p></div></div></main>
+<script>
+const Q = [{"id": 1, "p": "dd", "t": "Qui a défini en 1866 l'écologie comme « la science globale des relations des organismes avec leur monde extérieur environnant » ?", "r": ["Odum", "Lindeman", "Pasteur", "Haeckel"], "c": 3, "e": "Ernst Haeckel a forgé le mot « écologie » et l'a défini ainsi en 1866."}, {"id": 2, "p": "dd", "t": "Quel document de l'ONU a défini en 1987 le développement durable comme une manière de répondre aux besoins du présent sans compromettre ceux des générations futures ?", "r": ["L'Agenda 21 adopté à la conférence de Rio", "Le protocole de Kyoto sur les gaz à effet de serre", "Le rapport Brundtland « Notre avenir à tous »", "Le rapport du Club de Rome « The Limits to Growth »"], "c": 2, "e": "Le rapport Brundtland (1987), « Notre avenir à tous », donne la définition du développement durable reprise partout."}, {"id": 3, "p": "dd", "t": "Lors de quel événement a-t-on, pour la première fois, parlé d'écologie au niveau mondial ?", "r": ["La publication du rapport Brundtland (1987)", "La conférence de Rio (1992)", "La conférence de Stockholm (1972)", "L'entrée en vigueur du protocole de Kyoto"], "c": 2, "e": "La conférence de Stockholm (1972) est la première grande conférence de l'ONU sur l'environnement. Rio vient vingt ans plus tard (1992)."}, {"id": 4, "p": "dd", "t": "Combien d'objectifs de développement durable (ODD) les pays membres de l'ONU ont-ils adoptés en 2015 dans l'Agenda 2030 ?", "r": ["17", "21", "169", "242"], "c": 0, "e": "17 objectifs, déclinés en 169 cibles et suivis par 242 indicateurs : ne pas confondre les trois nombres."}, {"id": 5, "p": "dd", "t": "Soutenir que certaines ressources naturelles sont irremplaçables, et que le capital naturel ne peut donc pas être compensé par du capital artificiel, c'est défendre", "r": ["la durabilité forte.", "l'économie de marché.", "le développement désirable.", "la durabilité faible."], "c": 0, "e": "La durabilité forte refuse de remplacer le capital naturel par du capital artificiel. La durabilité faible accepte cette substitution."}, {"id": 6, "p": "dd", "t": "Comment appelle-t-on l'outil qui évalue la surface productive nécessaire à une population pour couvrir sa consommation de ressources et absorber ses déchets ?", "r": ["La biocapacité mondiale", "Le bilan carbone", "L'outil TOTEM", "L'empreinte écologique"], "c": 3, "e": "L'empreinte écologique mesure la surface productive nécessaire. Le bilan carbone, lui, compte des émissions de gaz à effet de serre."}, {"id": 7, "p": "dd", "t": "Dans l'empreinte écologique, l'empreinte carbone est calculée à partir de la surface", "r": ["de pâturages nécessaire pour élever le bétail destiné à la viande et au lait.", "de forêt nécessaire pour absorber le CO2 émis et non absorbé par les océans.", "de terre couverte par les routes, les logements et les zones industrielles.", "de forêt exploitée pour fournir le bois d'œuvre et le bois de chauffage."], "c": 1, "e": "L'empreinte carbone est la surface de forêt qu'il faudrait pour absorber le CO2 que les océans n'absorbent pas."}, {"id": 8, "p": "dd", "t": "Dans un bilan carbone, un camion transporte 5 tonnes de matériaux sur 300 km. Combien de t.km ce transport représente-t-il ?", "r": ["60 t.km", "305 t.km", "1 500 t.km", "15 000 t.km"], "c": 2, "e": "t.km = tonnes transportées × kilomètres parcourus : 5 × 300 = 1 500 t.km."}, {"id": 9, "p": "dd", "t": "Dans le bilan carbone du bâtiment URBILOG, pourquoi le bois d'œuvre présente-t-il un « crédit d'émission » ?", "r": ["Sa mise en œuvre sur chantier ne demande aucun engin de levage ni aucune machine électrique.", "Il stocke du carbone s'il reste en place au moins un siècle et vient d'une forêt gérée durablement.", "Il remplace entièrement le béton des fondations, qui est le matériau le plus émetteur du projet.", "Il a été transporté par bateau depuis la Sibérie, un mode de fret qui n'émet presque pas de CO2."], "c": 1, "e": "Le bois stocke du carbone : le crédit n'est valable que s'il reste en place longtemps et vient d'une forêt gérée durablement."}, {"id": 10, "p": "dd", "t": "Dans l'outil TOTEM, à quelle phase du cycle de vie appartient la consommation d'énergie pour chauffer le bâtiment ?", "r": ["La phase de production (A1-A3)", "La phase de fin de vie (C1-C4)", "La phase de construction (A4-A5)", "La phase d'utilisation (B1-B7)"], "c": 3, "e": "Les modules B (B1 à B7) couvrent l'usage du bâtiment, y compris l'énergie consommée pour le chauffer."}, {"id": 11, "p": "c1", "t": "Comment s'appelle le compartiment de la biosphère formé du milieu liquide qui recouvre les sept dixièmes de la surface planétaire ?", "r": ["La lithosphère", "L'atmosphère", "L'hydrosphère", "L'écosphère"], "c": 2, "e": "L'hydrosphère est le milieu liquide (océans, mers, eaux douces). La lithosphère est le sol, l'atmosphère l'air."}, {"id": 12, "p": "c1", "t": "Qui a démontré, grâce à un protocole de stérilisation fiable, que la vie ne naît pas spontanément de la matière inanimée ?", "r": ["Pasteur", "Miller", "Oparine", "Aristote"], "c": 0, "e": "Pasteur a réfuté la génération spontanée grâce à ses expériences de stérilisation."}, {"id": 13, "p": "c1", "t": "Selon quelle hypothèse la vie serait-elle arrivée sur Terre sous forme de germes (cosmozoaires) apportés par des météorites ?", "r": ["La génération spontanée", "La chimiosynthèse", "La soupe primitive", "La panspermie"], "c": 3, "e": "La panspermie suppose que des germes (cosmozoaires) seraient arrivés sur Terre avec des météorites."}, {"id": 14, "p": "c1", "t": "Qu'a montré l'expérience de Miller ?", "r": ["Que l'on peut synthétiser une cellule vivante complète à partir de gaz simples.", "Que les premières molécules organiques sont venues de l'espace par les météorites.", "Que l'atmosphère primitive de la Terre était déjà riche en oxygène libre.", "Que les molécules de base de la vie peuvent se former dans des conditions naturelles."], "c": 3, "e": "Miller a montré que les molécules de base de la vie peuvent se former dans des conditions naturelles. Il n'a pas pour autant synthétisé la vie."}, {"id": 15, "p": "c1", "t": "Comment appelle-t-on les sphères de lipides qui isolent une petite portion de la soupe primitive, futur cytoplasme ?", "r": ["Des chloroplastes", "Des cosmozoaires", "Des coacervats", "Des eucaryotes"], "c": 2, "e": "Les coacervats sont des gouttelettes de lipides qui isolent une partie de la soupe primitive."}, {"id": 16, "p": "c1", "t": "Par quel mécanisme les premiers organismes, des hétérotrophes, utilisaient-ils les matières organiques de la soupe primitive ?", "r": ["La photosynthèse anaérobie", "La fermentation", "La respiration", "La photolyse de l'eau"], "c": 1, "e": "Sans oxygène dans l'atmosphère, les premiers hétérotrophes tiraient leur énergie de la fermentation."}, {"id": 17, "p": "c1", "t": "Qu'est-ce qui a enrichi l'atmosphère primitive en oxygène ?", "r": ["Les autotrophes aérobies, qui utilisent l'eau et libèrent de l'O2.", "Le dégazage des volcans, qui rejetait de grandes quantités d'O2.", "La respiration des premiers animaux marins, qui produisait de l'O2.", "La fermentation des premiers hétérotrophes, qui libère de l'O2."], "c": 0, "e": "Les autotrophes aérobies décomposent l'eau et libèrent de l'oxygène : c'est ainsi que l'atmosphère s'est enrichie en O2."}, {"id": 18, "p": "c1", "t": "Dans quel ordre le cours présente-t-il les niveaux d'intégration de la matière vivante, du plus petit au plus grand ?", "r": ["Cellule, individu, population, communauté, écosystème", "Individu, cellule, communauté, population, écosystème", "Cellule, individu, communauté, population, écosystème", "Cellule, population, individu, écosystème, communauté"], "c": 0, "e": "Du plus petit au plus grand : cellule, individu, population, communauté (biocénose), écosystème."}, {"id": 19, "p": "c1", "t": "Tous les hérissons d'une même espèce qui vivent dans un même parc, à un moment donné, forment", "r": ["un écosystème.", "une population.", "une communauté.", "une espèce."], "c": 1, "e": "Une population regroupe les individus d'une même espèce, au même endroit, au même moment. Une communauté réunit plusieurs espèces."}, {"id": 20, "p": "c1", "t": "« 500 kg de poissons par hectare d'étang » : quelle caractéristique d'une population cette donnée exprime-t-elle ?", "r": ["La productivité primaire", "Le taux de croissance", "La biomasse", "La densité"], "c": 2, "e": "La biomasse est la masse des êtres vivants rapportée à une surface ou à un volume. La densité compte des individus."}, {"id": 21, "p": "c1", "t": "Une population se modifie selon les conditions où elle vit, et cette modification se transmet par l'hérédité. Le cours parle alors", "r": ["de succession écologique.", "d'accommodation.", "de compétition.", "d'adaptation."], "c": 3, "e": "L'adaptation se transmet par l'hérédité. L'accommodation est une modification de l'individu qui ne se transmet pas."}, {"id": 22, "p": "c1", "t": "Quel rôle les bactéries et les champignons jouent-ils dans un réseau trophique ?", "r": ["Ils sont consommateurs de premier ordre.", "Ils sont consommateurs de second ordre.", "Ils sont décomposeurs.", "Ils sont producteurs autotrophes."], "c": 2, "e": "Bactéries et champignons décomposent la matière morte et rendent les éléments minéraux au milieu."}, {"id": 23, "p": "c1", "t": "Un renard qui mange des lapins, eux-mêmes herbivores, est un consommateur", "r": ["de troisième ordre.", "de premier ordre.", "de second ordre.", "de quatrième ordre."], "c": 2, "e": "Le lapin, herbivore, est consommateur de premier ordre. Le renard qui le mange est donc de second ordre."}, {"id": 24, "p": "c1", "t": "Comment appelle-t-on l'association stable d'espèces qui caractérise l'ultime phase d'une succession écologique ?", "r": ["Le climax", "La phénophase", "Le stade pionnier", "Le biotope"], "c": 0, "e": "Le climax est le stade final, stable, d'une succession écologique."}, {"id": 25, "p": "c2", "t": "À une latitude de 50°, quelle est la hauteur du soleil à midi aux équinoxes ?", "r": ["16°33'", "40°", "50°", "63°27'"], "c": 1, "e": "Aux équinoxes, hauteur du soleil à midi = 90° − latitude = 90° − 50° = 40°."}, {"id": 26, "p": "c2", "t": "Comment appelle-t-on l'angle que fait le plan vertical du soleil avec le plan méridien du lieu ?", "r": ["La latitude", "La hauteur du soleil", "L'angle d'incidence", "L'azimut solaire"], "c": 3, "e": "L'azimut est l'angle horizontal du soleil par rapport au méridien (le sud). La hauteur est l'angle vertical."}, {"id": 27, "p": "c2", "t": "Selon le cours, quelle part de l'énergie solaire qui frappe l'atmosphère atteint la surface de la Terre ?", "r": ["1 %", "18 %", "32 %", "50 %"], "c": 3, "e": "La moitié environ du rayonnement qui frappe l'atmosphère atteint le sol. Le reste est réfléchi ou absorbé en chemin."}, {"id": 28, "p": "c2", "t": "Laquelle de ces surfaces a l'albédo le plus élevé ?", "r": ["La neige fraîche", "Le sol cultivé", "L'océan", "La forêt"], "c": 0, "e": "La neige fraîche réfléchit plus de 80 % du rayonnement : c'est l'albédo le plus élevé de la liste."}, {"id": 29, "p": "c2", "t": "Selon le cours, quel gaz contribue le plus à l'effet de serre naturel ?", "r": ["La vapeur d'eau", "Le dioxyde de carbone", "Le méthane", "L'ozone"], "c": 0, "e": "La vapeur d'eau est le premier gaz à effet de serre naturel, devant le CO2."}, {"id": 30, "p": "c2", "t": "Sans effet de serre, quelle serait la température moyenne à la surface de la Terre ?", "r": ["-40 °C", "-18 °C", "0 °C", "+15 °C"], "c": 1, "e": "Sans effet de serre, la Terre aurait environ −18 °C de moyenne au lieu d'environ +15 °C."}, {"id": 31, "p": "c2", "t": "Comment appelle-t-on la somme du rayonnement solaire direct et du rayonnement solaire diffus ?", "r": ["L'exposition énergétique", "L'albédo", "La constante solaire", "Le rayonnement global"], "c": 3, "e": "Rayonnement global = rayonnement direct + rayonnement diffus."}, {"id": 32, "p": "c2", "t": "En été, à 52° de latitude, quelle façade verticale présente le plus grand risque de surchauffe ?", "r": ["La façade est", "La façade ouest", "La façade nord", "La façade sud"], "c": 1, "e": "En été, la façade ouest reçoit le soleil bas de l'après-midi, au moment où le bâtiment est déjà chaud."}, {"id": 33, "p": "c2", "t": "En juin, en Belgique, où le soleil se lève-t-il ?", "r": ["Pratiquement au sud", "Pratiquement au nord-est", "Exactement à l'est", "Au sud-est"], "c": 1, "e": "En juin, le soleil se lève au nord-est et se couche au nord-ouest."}, {"id": 34, "p": "c2", "t": "Pourquoi un immeuble qui fait de l'ombre entre 9 h et 15 h (heure solaire) pénalise-t-il fortement une maison en hiver ?", "r": ["La hauteur du soleil atteint 62° pendant ces heures en hiver.", "Le vent dominant d'hiver souffle surtout pendant ces heures-là.", "Environ 90 % des apports solaires d'hiver arrivent pendant ces heures.", "Le rayonnement diffus est nul en hiver en dehors de ces heures."], "c": 2, "e": "Environ 90 % des apports solaires d'hiver arrivent entre 9 h et 15 h (heure solaire) : une ombre à ces heures-là coûte cher."}, {"id": 35, "p": "c2", "t": "« L'état de l'atmosphère à un moment donné » : que définit cette formule ?", "r": ["Le temps qu'il fait", "Le climat", "Le mésoclimat", "Le microclimat"], "c": 0, "e": "Le temps qu'il fait est l'état de l'atmosphère à un moment donné. Le climat est une moyenne sur une longue période."}, {"id": 36, "p": "c2", "t": "Chaque site, selon sa topographie, sa végétation, son sol et son urbanisation, est caractérisé par", "r": ["un microclimat.", "un mésoclimat.", "un climat tempéré froid.", "un climat régional."], "c": 0, "e": "Le microclimat dépend des caractéristiques propres au site : relief, végétation, sol, constructions."}, {"id": 37, "p": "c2", "t": "Pourquoi fait-il en hiver plus chaud à la Côte que dans les Ardennes ?", "r": ["Le vent souffle moins fort au bord de la mer.", "La Côte reçoit plus de rayonnement solaire en hiver.", "L'eau emmagasine la chaleur et la restitue lentement.", "La mer réfléchit davantage le rayonnement solaire."], "c": 2, "e": "L'eau emmagasine la chaleur en été et la restitue lentement en hiver : la mer adoucit le climat de la Côte."}, {"id": 38, "p": "c2", "t": "En journée, au bord de la mer, dans quel sens souffle la brise ?", "r": ["Du haut vers le bas", "De la mer vers la terre", "Parallèlement à la côte", "De la terre vers la mer"], "c": 1, "e": "Le jour, la terre se réchauffe plus vite que la mer : l'air monte au-dessus de la terre et la brise vient de la mer."}, {"id": 39, "p": "c2", "t": "Selon le cours, de combien la température moyenne en ville dépasse-t-elle celle d'un site dégagé ?", "r": ["De 0,5 à 1 °C", "De 3 à 5 °C", "De 7 à 9 °C", "De 10 à 15 °C"], "c": 1, "e": "Selon le cours, la ville est en moyenne de 3 à 5 °C plus chaude qu'un site dégagé (îlot de chaleur)."}, {"id": 40, "p": "c2", "t": "Il fait 12 °C au fond d'une vallée. Avec la baisse de température donnée dans le cours, quelle température peut-on estimer 600 m plus haut ?", "r": ["4,2 °C", "5,0 °C", "7,8 °C", "11,3 °C"], "c": 2, "e": "La température baisse d'environ 0,7 °C par 100 m : 6 × 0,7 = 4,2 °C, et 12 − 4,2 = 7,8 °C."}, {"id": 41, "p": "c2", "t": "Un local est chauffé pendant 30 jours. La température intérieure moyenne est de 18 °C, la température extérieure moyenne de 6 °C. Combien de degrés-jours cela représente-t-il ?", "r": ["180", "360", "540", "720"], "c": 1, "e": "Degrés-jours = nombre de jours × (température intérieure − température extérieure) = 30 × (18 − 6) = 360."}, {"id": 42, "p": "c2", "t": "Qu'appelle-t-on la température extérieure de base, utilisée pour dimensionner une installation de chauffage ?", "r": ["La température extérieure moyenne de l'ensemble de la période de chauffage", "La température extérieure à partir de laquelle on commence à chauffer, soit 15 °C", "La température la plus basse jamais enregistrée dans la commune concernée", "La moyenne journalière qui n'est dépassée vers le bas qu'un seul jour par an en moyenne"], "c": 3, "e": "La température de base est la moyenne journalière qui n'est dépassée vers le bas qu'un jour par an en moyenne. On dimensionne le chauffage sur elle."}, {"id": 43, "p": "c2", "t": "Un « vent d'ouest » est un vent qui", "r": ["vient de l'ouest.", "souffle surtout l'après-midi.", "va vers l'ouest.", "tourne d'ouest en est."], "c": 0, "e": "Un vent se nomme d'après sa direction d'origine : un vent d'ouest vient de l'ouest."}, {"id": 44, "p": "c2", "t": "Par rapport à un écran dense, comment un écran perméable (une haie ajourée, par exemple) agit-il sur le vent ?", "r": ["Il le freine plus, et sur une profondeur plus grande.", "Il le freine plus, mais sur une profondeur plus faible.", "Il le freine moins, mais sur une profondeur plus grande.", "Il ne le freine pas, il en change seulement la direction."], "c": 2, "e": "Un écran perméable laisse passer une partie de l'air : il freine moins le vent, mais sur une distance plus longue qu'un écran dense."}, {"id": 45, "p": "c2", "t": "Quels photorécepteurs de la rétine assurent la vision nocturne, dite scotopique ?", "r": ["Les neurones optiques", "Les cristallins", "Les bâtonnets", "Les cônes"], "c": 2, "e": "Les bâtonnets servent à la vision de nuit (scotopique). Les cônes servent à la vision de jour et à celle des couleurs."}, {"id": 46, "p": "c2", "t": "Pourquoi le ciel est-il bleu ?", "r": ["Les courtes longueurs d'onde sont les plus diffusées par les molécules de l'air.", "Le soleil émet beaucoup plus de lumière bleue que de lumière rouge.", "La couche d'ozone absorbe toutes les longueurs d'onde sauf le bleu.", "Les poussières de l'air réfléchissent surtout la lumière bleue vers le sol."], "c": 0, "e": "Les molécules de l'air diffusent davantage les courtes longueurs d'onde, c'est-à-dire le bleu."}, {"id": 47, "p": "c2", "t": "Lors du test du boudin, une terre avec laquelle il est impossible de former un boudin est une terre", "r": ["argileuse.", "limoneuse.", "humifère.", "sableuse."], "c": 3, "e": "Une terre sableuse ne se tient pas : impossible d'en faire un boudin. Une terre argileuse se façonne facilement."}, {"id": 48, "p": "c2", "t": "Comment appelle-t-on la capacité d'un sol à supporter la pression exercée par des pneus, des chenilles ou des pieds ?", "r": ["La porosité", "La texture", "La portance", "La structure"], "c": 2, "e": "La portance est la capacité du sol à supporter une charge sans s'enfoncer."}, {"id": 49, "p": "c2", "t": "Quel type d'humus trouve-t-on sous une forêt de conifères, sur un sol très pauvre et acide ?", "r": ["Le mor", "Le mull", "Le moder", "La tourbe"], "c": 0, "e": "Le mor est l'humus des sols pauvres et acides, sous les conifères. Le mull est celui des sols riches et actifs."}, {"id": 50, "p": "c2", "t": "Dans quel milieu se forment les tourbes ?", "r": ["Dans des sols riches et profonds, frais et bien drainés.", "Dans des sols secs et sableux, exposés au soleil et au vent.", "Dans des sols riches en lombrics, où l'humus se forme vite.", "Dans des biotopes presque toujours saturés en eau, sans oxygène."], "c": 3, "e": "La tourbe se forme dans des milieux saturés en eau et privés d'oxygène, où la matière se décompose très mal."}, {"id": 51, "p": "c3", "t": "Quelle part du flux solaire les autotrophes transforment-ils réellement en énergie chimique ?", "r": ["1 %", "10 %", "32 %", "50 %"], "c": 0, "e": "Les autotrophes ne transforment qu'environ 1 % de l'énergie solaire en énergie chimique."}, {"id": 52, "p": "c3", "t": "La productivité primaire nette correspond à", "r": ["la productivité de l'écosystème moins celle des hétérotrophes.", "l'accroissement de la biomasse des consommateurs animaux.", "la productivité brute plus l'énergie perdue par la respiration.", "la productivité brute moins l'énergie perdue par la respiration."], "c": 3, "e": "Productivité nette = productivité brute − énergie perdue par la respiration."}, {"id": 53, "p": "c3", "t": "Dans nos régions, la productivité primaire brute vaut environ 25 t/ha/an, dont 40 % sont perdus par la respiration ou la perte d'organes. Quelle est la productivité primaire nette ?", "r": ["10 t/ha/an", "15 t/ha/an", "21 t/ha/an", "35 t/ha/an"], "c": 1, "e": "25 × (1 − 0,40) = 25 × 0,6 = 15 t/ha/an."}, {"id": 54, "p": "c3", "t": "Pourquoi le nombre de maillons d'une chaîne alimentaire est-il nécessairement limité (loi de Lindeman) ?", "r": ["La matière minérale disponible s'épuise après trois maillons de la chaîne.", "Les producteurs autotrophes ne peuvent nourrir qu'une seule espèce d'herbivores.", "Les décomposeurs consomment toute la matière avant qu'elle n'atteigne les carnivores.", "Les transformations d'énergie d'un maillon à l'autre ont un très mauvais rendement."], "c": 3, "e": "Une grande partie de l'énergie est perdue à chaque passage d'un maillon au suivant : au bout de quelques maillons, il n'en reste plus assez."}, {"id": 55, "p": "c3", "t": "Pourquoi les écosystèmes « culture » sont-ils les plus vulnérables aux parasites et aux aléas climatiques ?", "r": ["Leur productivité primaire est la plus faible de tous.", "Ils reçoivent moins d'énergie solaire que les forêts.", "Ils ne contiennent aucun organisme décomposeur.", "Ils sont les plus simples du point de vue trophique."], "c": 3, "e": "Une culture compte très peu d'espèces : moins un écosystème est diversifié, moins il résiste aux parasites et aux aléas climatiques."}, {"id": 56, "p": "c3", "t": "Quelle fraction des précipitations retombe sur les continents ?", "r": ["1/9", "2/9", "1/2", "7/9"], "c": 1, "e": "Selon le cours, 2/9 des précipitations tombent sur les continents. Le reste tombe sur les océans."}, {"id": 57, "p": "c3", "t": "Comment appelle-t-on la somme de l'eau transpirée par les plantes et de l'eau évaporée par les sols ?", "r": ["Le ruissellement", "L'évapotranspiration", "La percolation", "La condensation"], "c": 1, "e": "Évapotranspiration = évaporation des sols + transpiration des plantes."}, {"id": 58, "p": "c3", "t": "Qu'est-ce qui favorise le ruissellement, principal agent de l'érosion des sols ?", "r": ["L'activité des lombrics dans le sol", "La présence de nappes phréatiques", "La destruction du couvert végétal", "L'abondance d'humus en surface"], "c": 2, "e": "Sans couvert végétal, l'eau ruisselle au lieu de s'infiltrer, et elle emporte le sol."}, {"id": 59, "p": "c3", "t": "Pourquoi le cours parle-t-il de « court-circuit » dans le cycle du carbone ?", "r": ["Les combustibles fossiles, stockés sur un cycle très lent, sont relâchés très vite.", "La respiration des écosystèmes terrestres dépasse désormais toute la photosynthèse.", "La photosynthèse des océans a cessé de fixer le carbone depuis l'ère industrielle.", "Les décomposeurs ne minéralisent plus la matière organique morte des forêts."], "c": 0, "e": "Le carbone des combustibles fossiles s'est accumulé sur un cycle très lent : on le relâche en quelques décennies."}, {"id": 60, "p": "c3", "t": "Selon le cours, combien d'énergie une maison passive consomme-t-elle, tous usages confondus ?", "r": ["25 kWh/an/m²", "50 kWh/an/m²", "120 kWh/an/m²", "250 kWh/an/m²"], "c": 1, "e": "Une maison passive se contente de 50 kWh/an/m², contre 120 pour un logement qui respecte la norme K45 et plus de 250 pour la moyenne du parc wallon."}];
+{
+const PARTIES = {
+  dd: "Développement durable et outils de mesure",
+  c1: "Chapitre I – Éléments d'écologie",
+  c2: "Chapitre II – Les facteurs écologiques",
+  c3: "Chapitre III – Flux de l'énergie et cycles de la matière"
+};
+const L = "ABCD";
+const CLE = "sdm_revision_v1";
+const vue = document.getElementById("vue");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const parId = Object.fromEntries(Q.map((q) => [q.id, q]));
+
+// état : { ecran, choixParties, melange, liste, pos, rep:{id:choix}, vu }
+let S = { ecran: "accueil", choixParties: ["dd", "c1", "c2", "c3"], melange: false, liste: [], pos: 0, rep: {} };
+
+function sauver() { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} }
+function charger() { try { const s = JSON.parse(localStorage.getItem(CLE)); if (s && Array.isArray(s.liste)) return s; } catch (e) {} return null; }
+
+function melanger(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function demarrer(ids) {
+  S.liste = ids; S.pos = 0; S.rep = {}; S.ecran = "question";
+  sauver(); dessiner();
+}
+
+function entete() {
+  const n = S.liste.length, faites = Object.keys(S.rep).length;
+  const bonnes = S.liste.filter((id) => S.rep[id] === parId[id].c).length;
+  document.getElementById("prog").style.width = (S.ecran === "accueil" || !n ? 0 : 100 * faites / n) + "%";
+  document.getElementById("etat-q").textContent = S.ecran === "question" ? "Question " + (S.pos + 1) + " sur " + n : S.ecran === "bilan" ? "Série terminée" : "";
+  document.getElementById("etat-s").textContent = S.ecran === "accueil" || !faites ? "" : bonnes + " bonne" + (bonnes > 1 ? "s" : "") + " réponse" + (bonnes > 1 ? "s" : "") + " sur " + faites;
+}
+
+function ecranAccueil() {
+  const ancien = charger();
+  const enCours = ancien && ancien.ecran === "question" && ancien.liste.length && Object.keys(ancien.rep).length < ancien.liste.length && Object.keys(ancien.rep).length > 0;
+  const nb = (k) => Q.filter((q) => q.p === k).length;
+  const total = Q.filter((q) => S.choixParties.includes(q.p)).length;
+  vue.innerHTML =
+    (enCours ? `<div class="explic" style="margin-bottom:18px"><strong>Une série est en cours</strong>${Object.keys(ancien.rep).length} question(s) faite(s) sur ${ancien.liste.length}.<div class="actions" style="margin-top:10px"><button class="btn" id="reprendre">Reprendre où j'en étais</button></div></div>` : "") +
+    `<h2 style="font-size:24px">Que voulez-vous réviser ?</h2>
+    <div class="sel" id="parties">${Object.entries(PARTIES).map(([k, t]) => `<button data-k="${k}" aria-pressed="${S.choixParties.includes(k)}">${esc(t)}<small>${nb(k)} questions</small></button>`).join("")}</div>
+    <h2 style="font-size:20px;margin-top:18px">Ordre des questions</h2>
+    <div class="sel" id="ordre"><button data-m="0" aria-pressed="${!S.melange}">Dans l'ordre du cours</button><button data-m="1" aria-pressed="${S.melange}">Mélangées</button></div>
+    <div class="actions"><button class="btn" id="go" ${total ? "" : "disabled"}>Commencer (${total} question${total > 1 ? "s" : ""})</button></div>
+    <p class="note">Pas de chronomètre ni de classement. Vos réponses restent sur cet appareil, dans ce navigateur, pour reprendre plus tard.</p>`;
+  vue.querySelectorAll("#parties button").forEach((b) => b.onclick = () => {
+    const k = b.dataset.k; S.choixParties = S.choixParties.includes(k) ? S.choixParties.filter((x) => x !== k) : [...S.choixParties, k]; dessiner(); });
+  vue.querySelectorAll("#ordre button").forEach((b) => b.onclick = () => { S.melange = b.dataset.m === "1"; dessiner(); });
+  document.getElementById("go").onclick = () => {
+    const ids = Q.filter((q) => S.choixParties.includes(q.p)).map((q) => q.id);
+    demarrer(S.melange ? melanger(ids) : ids);
+  };
+  const r = document.getElementById("reprendre");
+  if (r) r.onclick = () => { S = ancien; dessiner(); };
+}
+
+function ecranQuestion() {
+  const q = parId[S.liste[S.pos]], choisi = S.rep[q.id], repondu = choisi !== undefined;
+  const dernier = S.pos >= S.liste.length - 1;
+  vue.innerHTML = `<div class="partie">${esc(PARTIES[q.p])} · question ${q.id} du quiz</div>
+    <div class="enonce" id="enonce" tabindex="-1">${esc(q.t)}</div>
+    <div class="choix">${q.r.map((r, i) => {
+      let cl = "opt";
+      if (repondu) cl += i === q.c ? " juste" : i === choisi ? " faux" : " eteint";
+      return `<button class="${cl}" data-i="${i}" ${repondu ? "disabled" : ""}><b>${L[i]}</b><span>${esc(r)}</span></button>`; }).join("")}</div>
+    ${repondu ? `<div class="explic" role="status"><strong>${choisi === q.c ? "Bonne réponse." : "Ce n'est pas ça. La bonne réponse est " + L[q.c] + "."}</strong>${esc(q.e)}</div>` : ""}
+    <div class="actions">
+      ${repondu ? `<button class="btn" id="suiv">${dernier ? "Voir le bilan" : "Question suivante"}</button>` : ""}
+      ${S.pos > 0 ? `<button class="btn sec" id="prec">Question précédente</button>` : ""}
+      <button class="btn sec" id="quitter">Arrêter et voir le bilan</button>
+    </div>`;
+  vue.querySelectorAll(".opt").forEach((b) => b.onclick = () => { S.rep[q.id] = +b.dataset.i; sauver(); dessiner(); const s = document.getElementById("suiv"); if (s) s.focus(); });
+  const s = document.getElementById("suiv"); if (s) s.onclick = () => { if (dernier) S.ecran = "bilan"; else S.pos++; sauver(); dessiner(); document.getElementById("enonce")?.focus(); window.scrollTo(0, 0); };
+  const p = document.getElementById("prec"); if (p) p.onclick = () => { S.pos--; sauver(); dessiner(); };
+  document.getElementById("quitter").onclick = () => { S.ecran = "bilan"; sauver(); dessiner(); window.scrollTo(0, 0); };
+}
+
+function ecranBilan() {
+  const faites = S.liste.filter((id) => S.rep[id] !== undefined);
+  const fautes = faites.filter((id) => S.rep[id] !== parId[id].c);
+  const bonnes = faites.length - fautes.length;
+  const pc = faites.length ? Math.round(100 * bonnes / faites.length) : 0;
+  const parPartie = Object.entries(PARTIES).map(([k, t]) => {
+    const ids = faites.filter((id) => parId[id].p === k); if (!ids.length) return "";
+    const ok = ids.filter((id) => S.rep[id] === parId[id].c).length;
+    return `<div><span>${esc(t)}</span><span style="text-align:end">${ok} / ${ids.length}</span><span class="jauge"><i style="width:${100 * ok / ids.length}%"></i></span></div>`;
+  }).join("");
+  vue.innerHTML = `<div class="score">${bonnes} / ${faites.length}</div>
+    <p style="margin:6px 0 0">${faites.length ? pc + " % de bonnes réponses" : "Aucune question faite."}${faites.length < S.liste.length ? " · " + (S.liste.length - faites.length) + " question(s) non faite(s)" : ""}</p>
+    <div class="parts">${parPartie}</div>
+    <div class="actions">
+      ${fautes.length ? `<button class="btn" id="refaire">Refaire mes ${fautes.length} erreur${fautes.length > 1 ? "s" : ""}</button>` : ""}
+      <button class="btn sec" id="accueil">Nouvelle série</button>
+    </div>
+    ${fautes.length ? `<h2 style="font-size:22px;margin-top:24px">À revoir</h2>` + fautes.map((id) => { const q = parId[id];
+      return `<div class="erreur"><p><strong>${esc(q.t)}</strong></p><p>Votre réponse : ${esc(q.r[S.rep[id]])}</p><p style="color:var(--ok);font-weight:600">Bonne réponse : ${esc(q.r[q.c])}</p><p class="note">${esc(q.e)}</p></div>`; }).join("") : faites.length ? `<p style="margin-top:18px">Aucune erreur. Bravo.</p>` : ""}`;
+  const r = document.getElementById("refaire"); if (r) r.onclick = () => { demarrer(fautes); window.scrollTo(0, 0); };
+  document.getElementById("accueil").onclick = () => { S.ecran = "accueil"; sauver(); dessiner(); };
+}
+
+function dessiner() {
+  entete();
+  if (S.ecran === "question" && S.liste.length) ecranQuestion();
+  else if (S.ecran === "bilan") ecranBilan();
+  else { S.ecran = "accueil"; ecranAccueil(); }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (S.ecran !== "question" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toUpperCase(), i = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : L.indexOf(k);
+  const btn = i >= 0 ? vue.querySelector(`.opt[data-i="${i}"]:not(:disabled)`) : null;
+  if (btn) { btn.click(); e.preventDefault(); }
+  else if (e.key === "Enter" && document.activeElement === document.body) { const s = document.getElementById("suiv"); if (s) { s.click(); e.preventDefault(); } }
+});
+
+window.claude?.hot?.snapshot?.(() => S);
+const start = (d) => { if (d && Array.isArray(d.liste) && d.ecran) S = d; dessiner(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
