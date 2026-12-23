@@ -113,6 +113,8 @@ input, textarea, select { font: inherit; }
 .attente-anim { width: 56px; height: 56px; border: 6px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50%; animation: tourne 1s linear infinite; }
 @keyframes tourne { to { transform: rotate(360deg); } }
 .question-joueur { font-size: 1.15rem; font-weight: 700; text-align: center; margin: .2rem 0 .8rem; }
+.option-revision { display: flex; gap: .6rem; align-items: flex-start; background: #fff; color: #1f1d3a; border-radius: 12px; padding: .9rem 1.1rem; margin-bottom: 1rem; font-weight: 600; }
+.option-revision input { width: 1.2rem; height: 1.2rem; margin-top: .15rem; flex: none; }
 .minichrono { text-align: center; font-weight: 800; opacity: .85; margin-bottom: .5rem; }
 .boutons-reponse { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; min-height: 55vh; }
 .boutons-reponse.deux { grid-template-columns: 1fr; }
@@ -395,7 +397,7 @@ const nouvelId = () => "q" + Date.now().toString(36) + Math.random().toString(36
 
 function nettoyerQuiz(q) {
   if (!q || typeof q !== "object" || !Array.isArray(q.questions) || !q.questions.length) throw new Error("le quiz ne contient aucune question");
-  return { titre: String(q.titre || "Quiz sans titre").trim().slice(0, 120), questions: q.questions.map((qu, n) => {
+  return { titre: String(q.titre || "Quiz sans titre").trim().slice(0, 120), revision: q.revision === true, questions: q.questions.map((qu, n) => {
     const reponses = (qu.reponses || []).map((r) => String(r).trim().slice(0, 150));
     if (!String(qu.texte || "").trim()) throw new Error("question " + (n + 1) + " : l'énoncé est vide");
     if (reponses.length < 2 || reponses.length > 4) throw new Error("question " + (n + 1) + " : il faut entre 2 et 4 réponses");
@@ -462,7 +464,7 @@ const Animateur = (DB) => {
   }
   function carte(q) {
     return el("div", { class: "carte-quiz" }, el("h3", {}, q.titre),
-      el("div", { class: "meta" }, q.questions.length + (q.questions.length > 1 ? " questions" : " question")),
+      el("div", { class: "meta" }, q.questions.length + (q.questions.length > 1 ? " questions" : " question") + (q.revision ? " · mode révision" : "")),
       el("div", { class: "ligne" },
         el("button", { class: "bouton", onclick: () => lancer(q) }, "▶ Lancer"),
         el("button", { class: "bouton secondaire", onclick: () => editeur(q) }, "Modifier"),
@@ -493,6 +495,10 @@ const Animateur = (DB) => {
       : { texte: "", image: "", reponses: ["", "", "", ""], correctes: [0], duree: 20, points: 1 }; }
     const titre = el("input", { placeholder: "Titre du quiz", maxlength: 120, oninput: (e) => { quiz.titre = e.target.value; marquer(); } });
     titre.value = quiz.titre;
+    const caseRevision = el("input", { type: "checkbox", onchange: (e) => { quiz.revision = e.target.checked; marquer(); } });
+    caseRevision.checked = quiz.revision === true;
+    const optionRevision = el("label", { class: "option-revision" }, caseRevision,
+      " Mode révision : pas de compte à rebours, pas de classement ni de podium (chaque question reste ouverte jusqu'à ce que tout le monde ait répondu)");
     const zone = el("div");
     const enregistrer = async () => {
       try { const propre = nettoyerQuiz(quiz); quiz.id = quiz.id || nouvelId();
@@ -550,7 +556,7 @@ const Animateur = (DB) => {
     app.replaceChildren(
       el("header", { class: "barre" }, el("button", { class: "bouton discret petit", onclick: retour }, "← Mes quiz"), titre,
         el("button", { class: "bouton", onclick: enregistrer }, "Enregistrer")),
-      el("main", {}, zone, el("div", { class: "bas-editeur" },
+      el("main", {}, optionRevision, zone, el("div", { class: "bas-editeur" },
         el("button", { class: "bouton", onclick: () => ajouter(false) }, "＋ Question à choix"),
         el("button", { class: "bouton secondaire", onclick: () => ajouter(true) }, "＋ Vrai ou faux"),
         el("button", { class: "bouton secondaire", onclick: () => $("#dlg-texte").showModal() }, "Importer depuis du texte…"))));
@@ -595,7 +601,7 @@ const Animateur = (DB) => {
     }
     if (!pin) { toast("Impossible de créer la partie. Vérifiez la configuration Firebase (voir le GUIDE).", 8000); return; }
     P = { pin, quiz, etat: "salle", index: -1, tDebut: 0, joueurs: {}, res: {}, reponsesQ: {}, debut: new Date(), fermeture: false };
-    await DB.set(chemin("hote"), { etat: "salle", titre: quiz.titre, total: quiz.questions.length });
+    await DB.set(chemin("hote"), { etat: "salle", titre: quiz.titre, total: quiz.questions.length, revision: quiz.revision });
     abonner(chemin("joueurs"), (j) => {
       P.joueurs = j || {};
       for (const [id, jo] of Object.entries(P.joueurs)) {
@@ -619,7 +625,7 @@ const Animateur = (DB) => {
     P.index = i; P.etat = "question"; P.reponsesQ = {}; P.fermeture = false;
     const q = P.quiz.questions[i];
     P.tDebut = DB.now();
-    await DB.set(chemin("hote"), { etat: "question", index: i, total: P.quiz.questions.length, titre: P.quiz.titre,
+    await DB.set(chemin("hote"), { etat: "question", index: i, total: P.quiz.questions.length, titre: P.quiz.titre, revision: P.quiz.revision,
       t_debut: P.tDebut, duree: q.duree, question: { texte: q.texte, reponses: q.reponses, points: q.points } });
     abonner(chemin("reponses/" + i), (r) => { if (P.index === i) { P.reponsesQ = r || {}; traiterReponses(); } });
     rendre(true);
@@ -629,16 +635,17 @@ const Animateur = (DB) => {
   function fiche(id) {
     const r = P.res[id], d = r.rep[P.index];
     return { score: r.score, rang: r.rang, serie: r.serie, nb: Object.keys(P.joueurs).length, q: P.index,
+      bonnes: Object.values(r.rep).filter((x) => x.correct).length, faites: P.index + 1,
       dernier: { repondu: !!d, correct: !!(d && d.correct), points: d ? d.points : 0 } };
   }
   function traiterReponses() {
     const q = P.quiz.questions[P.index], limite = P.tDebut + q.duree * 1000 + 1500;
     for (const [id, r] of Object.entries(P.reponsesQ)) {
       const res = P.res[id]; if (!res || !P.joueurs[id] || res.rep[P.index]) continue;
-      if (P.etat !== "question" || typeof r.choix !== "number" || r.t > limite) continue;
+      if (P.etat !== "question" || typeof r.choix !== "number" || (!P.quiz.revision && r.t > limite)) continue;
       const correct = q.correctes.includes(r.choix);
       const ecoule = Math.max(0, (r.t - P.tDebut) / 1000);
-      const points = correct ? Math.round(1000 * (1 - Math.min(1, ecoule / q.duree) / 2)) * q.points : 0;
+      const points = !correct ? 0 : P.quiz.revision ? q.points : Math.round(1000 * (1 - Math.min(1, ecoule / q.duree) / 2)) * q.points;
       res.rep[P.index] = { choix: r.choix, correct, points };
       res.score += points; res.serie = correct ? res.serie + 1 : 0;
     }
@@ -648,7 +655,7 @@ const Animateur = (DB) => {
     if (P.etat === "question") {
       const q = P.quiz.questions[P.index];
       const ids = enLigne(), tous = ids.length && ids.every((id) => P.res[id] && P.res[id].rep[P.index]);
-      if (!P.fermeture && (tous || DB.now() >= P.tDebut + q.duree * 1000)) {
+      if (!P.fermeture && (tous || (!P.quiz.revision && DB.now() >= P.tDebut + q.duree * 1000))) {
         P.fermeture = true;
         setTimeout(fermerQuestion, tous ? 300 : 1200);   // délai de grâce pour les réponses en route
       }
@@ -671,7 +678,7 @@ const Animateur = (DB) => {
     for (const j of l) maj["scores/" + j.id] = fiche(j.id);
     const repart = q.reponses.map((_, k) => l.filter((j) => j.rep[P.index] && j.rep[P.index].choix === k).length);
     P.repartition = repart;
-    maj.hote = { etat: "correction", index: P.index, total: P.quiz.questions.length, titre: P.quiz.titre,
+    maj.hote = { etat: "correction", index: P.index, total: P.quiz.questions.length, titre: P.quiz.titre, revision: P.quiz.revision,
       question: { texte: q.texte, reponses: q.reponses, points: q.points }, correctes: q.correctes, repartition: repart };
     await DB.update(chemin(), maj);
     rendre(true);
@@ -685,6 +692,7 @@ const Animateur = (DB) => {
     if (P.etat === "question") { P.fermeture = true; return fermerQuestion(); }
     if (P.etat === "correction") {
       if (P.index >= P.quiz.questions.length - 1) return terminer();
+      if (P.quiz.revision) return ouvrirQuestion(P.index + 1);
       P.etat = "classement";
       const top = classement().slice(0, 5).map((j) => ({ nom: j.nom, score: j.score }));
       await DB.set(chemin("hote"), { etat: "classement", index: P.index, total: P.quiz.questions.length, titre: P.quiz.titre, top });
@@ -697,7 +705,7 @@ const Animateur = (DB) => {
     P.etat = "fin";
     const l = classement(), maj = {};
     for (const j of l) maj["scores/" + j.id + "/rang"] = j.rang;
-    maj.hote = { etat: "fin", index: P.index, total: P.quiz.questions.length, titre: P.quiz.titre, top: l.slice(0, 3).map((j) => ({ nom: j.nom, score: j.score })) };
+    maj.hote = { etat: "fin", index: P.index, total: P.quiz.questions.length, titre: P.quiz.titre, revision: P.quiz.revision, top: P.quiz.revision ? [] : l.slice(0, 3).map((j) => ({ nom: j.nom, score: j.score })) };
     await DB.update(chemin(), maj);
     rendre(true);
   }
@@ -778,15 +786,15 @@ const Animateur = (DB) => {
     app.replaceChildren(entete("Question " + (P.index + 1) + " / " + P.quiz.questions.length + pts),
       el("div", { class: "ecran-question" },
         el("div", { class: "enonce" }, q.texte),
-        el("div", { class: "milieu" }, corr ? el("div") : el("div", { class: "chrono", id: "chrono" }),
+        el("div", { class: "milieu" }, corr || P.quiz.revision ? el("div") : el("div", { class: "chrono", id: "chrono" }),
           el("div", { class: "illustration" }, milieu),
           el("div", { class: "compte" }, el("span", { id: "nb-rep" }), el("small", { id: "nb-hl" }, "réponses"))),
         el("div", { class: "tuiles" }, q.reponses.map((r, i) => el("div", { class: "tuile r" + i + (corr && !q.correctes.includes(i) ? " estompe" : "") },
           forme(i), el("span", { class: "texte" }, r), corr && q.correctes.includes(i) ? el("span", { class: "coche" }, "✓") : null))),
         el("div", { class: "commandes" },
           el("button", { class: "bouton discret petit", onclick: () => { if (confirm("Arrêter la partie et afficher les résultats ?")) terminer(); } }, "Arrêter la partie"),
-          corr ? el("button", { class: "bouton", onclick: suivant }, dernier ? "Résultats finaux ▶" : "Classement ▶")
-               : el("button", { class: "bouton secondaire", onclick: suivant }, "Arrêter le chrono"))));
+          corr ? el("button", { class: "bouton", onclick: suivant }, dernier ? (P.quiz.revision ? "Bilan ▶" : "Résultats finaux ▶") : (P.quiz.revision ? "Question suivante ▶" : "Classement ▶"))
+               : el("button", { class: "bouton secondaire", onclick: suivant }, P.quiz.revision ? "Afficher la correction" : "Arrêter le chrono"))));
   }
   function majQuestion() {
     const n = $("#nb-rep"); if (!n) return;
@@ -806,6 +814,7 @@ const Animateur = (DB) => {
       el("div", { class: "commandes", style: { marginTop: "1.5rem" } }, el("button", { class: "bouton", onclick: suivant }, "Question suivante ▶"))));
   }
   function ecranFin() {
+    if (P.quiz.revision) return ecranBilan();
     const c = classement(), total = P.quiz.questions.length;
     const marche = (j, p) => (j ? el("div", { class: "marche p" + p }, el("div", { class: "nom" }, j.nom), el("div", { class: "score" }, nombre(j.score) + " pts"), el("div", { class: "socle" }, p)) : el("div", { class: "marche" }));
     app.replaceChildren(entete(P.quiz.titre), el("div", { class: "ecran-classement" },
@@ -818,6 +827,23 @@ const Animateur = (DB) => {
       el("table", { class: "tableau-final" },
         el("tr", {}, el("th", {}, "Rang"), el("th", {}, "Pseudo"), el("th", {}, "Bonnes réponses"), el("th", {}, "Score")),
         c.map((j) => el("tr", {}, el("td", {}, j.rang), el("td", {}, j.nom), el("td", {}, Object.values(j.rep).filter((r) => r.correct).length + " / " + total), el("td", {}, nombre(j.score)))))));
+  }
+  function ecranBilan() {
+    const l = classement(), faites = P.index + 1;
+    const taux = P.quiz.questions.slice(0, faites).map((q, i) => {
+      const rep = l.filter((j) => j.rep[i]), ok = rep.filter((j) => j.rep[i].correct).length;
+      return { i, q, ok, n: rep.length, pc: rep.length ? Math.round(100 * ok / rep.length) : 0 }; });
+    const moy = taux.length ? Math.round(taux.reduce((s, t) => s + t.pc, 0) / taux.length) : 0;
+    app.replaceChildren(entete(P.quiz.titre), el("div", { class: "ecran-classement" },
+      el("h2", {}, "Révision terminée"),
+      el("p", { class: "note", style: { textAlign: "center", fontSize: "1.2rem" } }, faites + " question" + (faites > 1 ? "s" : "") + " · réussite moyenne : " + moy + " %"),
+      el("div", { class: "commandes", style: { justifyContent: "center", margin: "1rem 0" } },
+        el("button", { class: "bouton secondaire", onclick: () => telecharger("resultats_" + nomFichier(P.quiz.titre) + "_" + P.debut.toISOString().slice(0, 10) + ".csv", csv(), "text/csv;charset=utf-8") }, "Télécharger les résultats (CSV)"),
+        el("button", { class: "bouton", onclick: fermerPartie }, "Terminer et revenir aux quiz")),
+      el("p", { class: "note", style: { textAlign: "center" } }, "Questions les moins réussies en premier : ce sont elles qu'il faut revoir."),
+      el("table", { class: "tableau-final" },
+        el("tr", {}, el("th", {}, "Question"), el("th", {}, "Énoncé"), el("th", {}, "Réussite")),
+        [...taux].sort((a, b) => a.pc - b.pc || a.i - b.i).map((t) => el("tr", {}, el("td", {}, "Q" + (t.i + 1)), el("td", {}, t.q.texte), el("td", {}, t.pc + " % (" + t.ok + "/" + t.n + ")"))))));
   }
   window.addEventListener("beforeunload", (e) => { if (P && P.etat !== "fin") { e.preventDefault(); e.returnValue = ""; } });
 
@@ -917,7 +943,8 @@ const Joueur = (DB) => {
     vue.replaceChildren(el("div", { class: "question-joueur" }, q.texte), mc,
       el("div", { class: "boutons-reponse" + (q.reponses.length === 2 ? " deux" : "") },
         q.reponses.map((r, k) => el("button", { class: "btn-rep r" + k, onclick: () => repondre(k) }, forme(k), r))));
-    const maj = () => { if (!mc.isConnected) return clearInterval(t);
+    if (h.revision) mc.classList.add("cache");
+    const maj = () => { if (!mc.isConnected || h.revision) return clearInterval(t);
       mc.textContent = Math.max(0, Math.ceil((h.t_debut + h.duree * 1000 - DB.now()) / 1000)) + " s"; };
     const t = setInterval(maj, 250); maj();
   }
@@ -926,6 +953,13 @@ const Joueur = (DB) => {
     const r = score.dernier || {}, fin = hote.etat === "fin";
     let cl = "neutre", ic = "⏱", ti = "Pas de réponse";
     if (r.repondu && r.correct) { cl = "ok"; ic = "✓"; ti = "Bonne réponse !"; } else if (r.repondu) { cl = "ko"; ic = "✗"; ti = "Raté…"; }
+    if (hote.revision) {
+      const bilan = (score.bonnes || 0) + " bonne" + ((score.bonnes || 0) > 1 ? "s" : "") + " réponse" + ((score.bonnes || 0) > 1 ? "s" : "") + " sur " + (score.faites || hote.index + 1);
+      return vue.replaceChildren(el("div", { class: "verdict " + (fin ? "neutre" : cl) },
+        el("div", { class: "icone" }, fin ? "🏁" : ic),
+        el("div", { class: "titre" }, fin ? "Révision terminée" : ti),
+        el("div", { class: "moyen" }, fin ? bilan : "Jusqu'ici : " + bilan)));
+    }
     vue.replaceChildren(el("div", { class: "verdict " + (fin ? "neutre" : cl) },
       el("div", { class: "icone" }, fin ? (score.rang <= 3 ? ["🥇", "🥈", "🥉"][score.rang - 1] : "🏁") : ic),
       el("div", { class: "titre" }, fin ? "Partie terminée" : ti),
